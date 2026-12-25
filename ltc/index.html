@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>장기요양 모의계산기</title>
+<meta name="description" content="2026년 기준 장기요양 모의계산기 — 1분 자가 체크로 예상 등급, 월 본인부담금, 신청 준비서류를 확인해 보세요.">
+<meta name="theme-color" content="#0E6B5C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230E6B5C'/%3E%3Cpath d='M19 33.5l8.5 8.5L45 23' fill='none' stroke='%23ffffff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ground:#F7F4EF;
+  --card:#FFFFFF;
+  --fill:#F2EEE6;
+  --text:#1E1B17;
+  --quiet:#6A6155;
+  --faint:#A39A8C;
+  --key:#0E6B5C;
+  --on-key:#FFFFFF;
+  --track:#E6DFD4;
+  --red:#B42318;
+  --amber:#9A5B00;
+  --green:#0B7A4B;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#12110F;
+    --card:#1C1B17;
+    --fill:rgb(255 255 255 / .07);
+    --text:#F5F2EB;
+    --quiet:#BDB5A7;
+    --faint:#857F74;
+    --key:#6FD6C1;
+    --on-key:#062B24;
+    --track:rgb(255 255 255 / .16);
+    --red:#F97066;
+    --amber:#F5B454;
+    --green:#5FD196;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--text);
+  font-family:Pretendard, "Pretendard Variable", "Noto Sans CJK KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size:16.5px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit}
+p{margin:0}
+.glyph{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle}
+
+.app{max-width:1060px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom));}
+@media (min-width:640px){ .app{padding-left:22px;padding-right:22px;} }
+
+.top{padding:4px 4px 8px;}
+.top h1{margin:0;font-size:clamp(23px,6.4vw,29px);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;}
+.top p{margin:4px 0 0;color:var(--quiet);font-size:14.5px;}
+
+.tabs{
+  position:sticky;top:0;z-index:30;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  padding:8px 0;background:var(--ground);
+}
+.tab{
+  min-height:50px;padding:0 4px;border:0;border-radius:999px;
+  background:var(--fill);color:var(--text);
+  font-size:clamp(14px,4.2vw,16px);font-weight:700;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.tab:active{transform:scale(.97);}
+.tab[aria-selected="true"]{background:var(--key);color:var(--on-key);}
+.tab:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+
+.card{background:var(--card);border-radius:20px;padding:18px 16px;min-width:0;}
+@media (min-width:640px){ .card{padding:22px 22px;} }
+.h{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.015em;text-wrap:balance;}
+.sub{margin:0 0 12px;color:var(--quiet);font-size:15.5px;line-height:1.5;}
+.sub b{color:var(--text);}
+.quiet{color:var(--quiet);}
+.lbl{margin:18px 0 8px;font-size:15px;font-weight:700;color:var(--quiet);}
+
+/* ---------- tab 1 ---------- */
+.t1{display:flex;flex-direction:column;gap:14px;}
+.t1 > *{min-width:0;}
+.ton{padding:12px 0 2px;}
+.ton + .ton{padding-top:14px;}
+.ton > p{margin:0 0 8px;font-size:17px;font-weight:600;line-height:1.4;}
+.yn{display:flex;gap:8px;}
+.yn button{
+  flex:1;min-height:48px;border:0;border-radius:12px;
+  background:var(--fill);color:var(--text);
+  font-size:16px;font-weight:700;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.yn button:active{transform:scale(.97);}
+.yn button[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+.yn button:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+
+.prog{margin-bottom:16px;}
+.prog-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;}
+.prog-top .h{margin:0;}
+.prog-top b{font-size:15px;color:var(--quiet);font-weight:700;white-space:nowrap;}
+.track{height:8px;border-radius:999px;background:var(--track);margin-top:8px;overflow:hidden;}
+.pbar{height:100%;width:0;border-radius:999px;background:var(--key);transition:width .2s ease-out;}
+.prog-note{margin:8px 0 0;font-size:14px;color:var(--quiet);}
+
+.area + .area{margin-top:24px;}
+.area-head{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin:0 0 10px;}
+.area-head h3{margin:0;font-size:18.5px;font-weight:800;letter-spacing:-.01em;}
+.area-head span{font-size:13.5px;}
+.qitem{padding:0;}
+.qitem + .qitem{margin-top:16px;}
+.qt{margin:0 0 7px;font-size:16.5px;font-weight:600;line-height:1.4;display:flex;gap:6px;align-items:baseline;}
+.qn{flex:none;min-width:1.35em;color:var(--quiet);font-size:13.5px;font-weight:700;}
+.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.ans button{
+  min-height:50px;padding:0 3px;border:0;border-radius:12px;
+  background:var(--fill);color:var(--text);
+  font-size:clamp(13.5px,3.8vw,15.5px);font-weight:600;line-height:1.2;
+  cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.ans button:active{transform:scale(.97);}
+.ans button[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+.ans button:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+.q-foot{display:flex;justify-content:flex-end;margin-top:14px;}
+.textbtn{
+  min-height:44px;padding:8px 8px;border:0;background:none;
+  color:var(--quiet);font-size:14.5px;font-weight:600;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;
+}
+
+.result{scroll-margin-top:82px;}
+.res-k{margin:0;font-size:14px;font-weight:700;color:var(--quiet);}
+.res-grade{margin:2px 0 0;font-size:clamp(36px,11vw,44px);font-weight:800;line-height:1.12;letter-spacing:-.02em;}
+.res-desc{margin:6px 0 0;font-size:16px;color:var(--quiet);font-weight:600;line-height:1.45;}
+.res-none-hint{margin:10px 0 0;font-size:15px;color:var(--quiet);}
+.gauge{margin:18px 0 0;}
+.g-track{position:relative;height:14px;border-radius:999px;background:var(--track);margin:10px 0 8px;}
+.g-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--key);transition:width .25s ease-out;}
+.g-tick{position:absolute;top:0;bottom:0;width:2px;background:var(--card);}
+.g-knob{
+  position:absolute;top:50%;width:20px;height:20px;border-radius:50%;
+  background:var(--card);border:4px solid var(--text);
+  transform:translate(-50%,-50%);transition:left .25s ease-out;
+}
+.g-cap{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--quiet);}
+.g-cap span:nth-child(2){text-align:center;}
+.res-notes{margin-top:14px;display:flex;flex-direction:column;gap:8px;}
+.note{
+  margin:0;padding:12px 14px;border-radius:12px;background:var(--fill);
+  font-size:14.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start;
+}
+.note .glyph{margin-top:1px;color:var(--quiet);}
+.note.warn .glyph{color:var(--amber);}
+
+.rules{margin-top:14px;}
+.rules summary, .more summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.rules summary::-webkit-details-marker, .more summary::-webkit-details-marker{display:none;}
+.rules summary{min-height:48px;padding:4px 2px;font-size:15.5px;font-weight:700;}
+.rules summary .glyph, .more summary .glyph{color:var(--quiet);transition:transform .15s ease-out;}
+.rules[open] summary .glyph, .more[open] summary .glyph{transform:rotate(180deg);}
+.rules-body{padding:2px 0 4px;}
+.rules-note{margin:0 0 6px;font-size:13.5px;line-height:1.5;color:var(--quiet);}
+.tr{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:8px 0;}
+.tr > div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.tr b{font-size:15.5px;font-weight:700;}
+.tr small{font-size:13px;color:var(--quiet);}
+.tr > span{font-size:14.5px;color:var(--quiet);font-weight:600;}
+.tr.is-on{background:var(--fill);border-radius:10px;padding:8px 10px;margin:0 -10px;}
+.tr.is-on b{color:var(--key);}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:54px;padding:0 18px;border:0;border-radius:14px;
+  background:var(--fill);color:var(--text);
+  font-size:17px;font-weight:700;text-decoration:none;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.btn:active{transform:scale(.97);}
+.btn.primary{background:var(--key);color:var(--on-key);}
+.btn:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+#toCalc{margin-top:14px;}
+
+/* ---------- tab 2 ---------- */
+.t2{display:flex;flex-direction:column;gap:14px;}
+.t2-left,.t2-right{display:contents;}
+.t2-left > *,.t2-right > *{min-width:0;}
+.t2-pick{order:1;}
+.t2-hero{order:2;}
+.t2-sim{order:3;}
+.t2-ref{order:4;}
+.t2-more{order:5;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  min-height:48px;padding:0 14px;border:0;border-radius:999px;
+  background:var(--fill);color:var(--text);
+  font-size:15.5px;font-weight:600;white-space:nowrap;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.chip:active{transform:scale(.97);}
+.chip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+.chip:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+
+.hero{
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(14,107,92,.95) 0%, rgba(14,107,92,0) 58%),
+    radial-gradient(90% 120% at 100% 0%, rgba(28,96,150,.85) 0%, rgba(28,96,150,0) 62%),
+    linear-gradient(135deg, #0E6B5C 0%, #0B3F5A 48%, #14181F 100%);
+  color:#FFFFFF;border-radius:20px;padding:20px 18px;overflow:hidden;min-width:0;
+}
+.hero-k{margin:0;font-size:14px;font-weight:600;color:rgb(255 255 255 / .8);}
+.hero-l{margin:10px 0 0;font-size:15px;color:rgb(255 255 255 / .85);}
+.hero-n{margin:2px 0 0;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:clamp(36px,10.5vw,46px);font-weight:800;letter-spacing:-.025em;line-height:1.15;}
+.hero-n span{font-size:.5em;font-weight:700;letter-spacing:0;color:rgb(255 255 255 / .85);}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+@media (max-width:359px){ .hero-grid{grid-template-columns:1fr;} }
+.hero-grid > div{background:rgb(255 255 255 / .12);border-radius:12px;padding:10px 12px;min-width:0;}
+.hero-grid span{display:block;font-size:13px;color:rgb(255 255 255 / .8);}
+.hero-grid b{display:block;margin-top:2px;font-size:clamp(16px,4.4vw,18px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;}
+
+.sim-max{margin:18px 0 0;padding:16px;border-radius:14px;background:var(--fill);}
+.sim-max-l{margin:0;font-size:14.5px;font-weight:700;color:var(--quiet);}
+.sim-max-n{margin:2px 0 0;display:flex;align-items:baseline;gap:4px;}
+.sim-max-n b{font-size:clamp(40px,11vw,46px);font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--key);}
+.sim-max-n span{font-size:21px;font-weight:700;}
+.sim-max-d{margin:6px 0 0;font-size:14.5px;line-height:1.5;}
+.sim-max-d b{font-weight:700;}
+.sim-unit{margin:10px 0 0;font-size:14px;color:var(--quiet);display:flex;flex-wrap:wrap;gap:2px 5px;align-items:baseline;}
+.sim-unit b{color:var(--text);font-size:15px;font-weight:700;}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 14px;font-size:13px;color:var(--quiet);}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.lg{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;}
+.lg-key{background:var(--key);}
+.lg-red{background:var(--red);}
+.lg-line{width:2px;height:14px;border-radius:1px;background:var(--text);}
+
+.sched + .sched{margin-top:18px;}
+.sched-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;}
+.sched-name{font-size:17px;font-weight:700;}
+.sched-name small{margin-left:6px;font-size:14px;font-weight:600;color:var(--quiet);}
+.sched-copay{font-size:clamp(18px,5vw,21px);font-weight:800;letter-spacing:-.01em;white-space:nowrap;}
+.sched-copay small{margin-right:6px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--quiet);}
+.sbar{position:relative;height:16px;border-radius:999px;background:var(--track);margin:8px 0 8px;}
+.b-in{position:absolute;left:0;top:0;bottom:0;background:var(--key);border-radius:999px;}
+.b-over{position:absolute;top:0;bottom:0;background:var(--red);border-radius:0 999px 999px 0;}
+.b-limit{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--text);}
+.sched-sub{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14.5px;color:var(--quiet);}
+.sched-sub b{color:var(--text);font-weight:700;}
+.sched-over{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--red);}
+.sim-note{margin:16px 0 0;font-size:13px;line-height:1.55;color:var(--quiet);}
+
+.ref-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;flex-wrap:wrap;}
+.ref-line span{font-size:15px;color:var(--quiet);}
+.ref-line b{font-size:18px;font-weight:800;}
+
+details.more{padding:0;}
+details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weight:700;}
+.more-body{padding:0 18px 18px;}
+.tg{margin:16px 0 2px;font-size:14px;font-weight:700;color:var(--quiet);}
+.tg:first-child{margin-top:2px;}
+
+/* ---------- tab 3 ---------- */
+.t3{display:flex;flex-direction:column;gap:14px;}
+.t3 > *{min-width:0;}
+.steps{margin:4px 0 0;padding:0;list-style:none;}
+.step{display:flex;gap:14px;padding:0 0 18px;}
+.step:last-child{padding-bottom:0;}
+.step-n{
+  flex:none;width:32px;height:32px;border-radius:50%;
+  background:var(--key);color:var(--on-key);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;line-height:1;
+}
+.step h3{margin:3px 0 3px;font-size:17.5px;font-weight:700;line-height:1.3;}
+.step p{font-size:15.5px;line-height:1.55;color:var(--quiet);}
+.step p b{color:var(--text);font-weight:700;}
+
+.chk{
+  display:flex;align-items:flex-start;gap:12px;width:100%;
+  min-height:52px;padding:12px 14px;border:0;border-radius:12px;
+  background:var(--fill);color:var(--text);text-align:left;
+  font-size:16.5px;font-weight:600;line-height:1.4;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.chk + .chk{margin-top:8px;}
+.chk:active{transform:scale(.98);}
+.chk:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+.chk .box{
+  position:relative;flex:none;width:24px;height:24px;margin-top:1px;
+  border-radius:7px;border:1.5px solid var(--quiet);
+}
+.chk .box::after{
+  content:"";position:absolute;left:7px;top:3px;width:8px;height:14px;
+  border-right:2.5px solid var(--on-key);border-bottom:2.5px solid var(--on-key);
+  transform:rotate(45deg);opacity:0;transition:opacity .12s ease-out;
+}
+.chk[aria-checked="true"] .box{background:var(--key);border-color:var(--key);}
+.chk[aria-checked="true"] .box::after{opacity:1;}
+.chk-t{min-width:0;}
+.chk-t small{display:block;margin-top:2px;font-size:13.5px;font-weight:500;line-height:1.45;color:var(--quiet);}
+.chk[aria-checked="true"] .chk-t{color:var(--quiet);}
+
+.store h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.3;}
+.store-sub{margin:4px 0 12px;font-size:15px;color:var(--quiet);}
+.store-list p{font-size:16.5px;font-weight:600;padding:3px 0;}
+.store-list b{color:var(--key);font-weight:800;}
+.store-ask{margin:16px 0 8px;font-size:15px;color:var(--quiet);}
+.store-cta{
+  display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:14px 16px;border-radius:14px;
+  background:var(--fill);color:var(--key);font-size:16px;font-weight:700;line-height:1.35;
+}
+.store-cta .glyph{width:18px;height:18px;color:var(--key);}
+.store-note{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--quiet);}
+
+.foot{margin:20px 4px 0;}
+.foot p{margin:0 0 4px;font-size:13px;line-height:1.55;color:var(--quiet);}
+
+/* ---------- wide layout ---------- */
+@media (min-width:960px){
+  .t1{
+    display:grid;grid-template-columns:minmax(0,1fr) 360px;
+    grid-template-areas:"intro intro" "questions target" "questions result";
+    gap:16px 20px;align-items:start;
+  }
+  .t1-intro{grid-area:intro;}
+  .t1-target{grid-area:target;}
+  .t1-questions{grid-area:questions;}
+  .t1-result{grid-area:result;position:sticky;top:82px;}
+
+  .t2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start;}
+  .t2-left,.t2-right{display:flex;flex-direction:column;gap:16px;min-width:0;}
+  .t2-left{grid-column:1;grid-row:1;}
+  .t2-right{grid-column:2;grid-row:1;}
+  .t2-pick,.t2-hero,.t2-sim,.t2-ref,.t2-more{order:0;}
+  .t2-pick{position:sticky;top:82px;}
+
+  .t3{
+    display:grid;grid-template-columns:minmax(0,1fr) 360px;
+    grid-template-areas:"steps store" "check store";
+    gap:16px 20px;align-items:start;
+  }
+  .t3-steps{grid-area:steps;}
+  .t3-check{grid-area:check;}
+  .t3-store{grid-area:store;position:sticky;top:82px;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <h1>장기요양 모의계산기</h1>
+    <p>2026년 기준 · 케어닥 부산과학기술대학교점</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="장기요양 모의계산기 메뉴">
+    <button type="button" class="tab" id="tab-1" role="tab" data-tab="1" aria-controls="panel-1" aria-selected="true">모의 판정</button>
+    <button type="button" class="tab" id="tab-2" role="tab" data-tab="2" aria-controls="panel-2" aria-selected="false" tabindex="-1">월 비용 계산</button>
+    <button type="button" class="tab" id="tab-3" role="tab" data-tab="3" aria-controls="panel-3" aria-selected="false" tabindex="-1">신청 준비</button>
+  </nav>
+
+  <main>
+
+    <!-- ================= TAB 1 ================= -->
+    <section class="panel" id="panel-1" data-panel="1" role="tabpanel" aria-labelledby="tab-1">
+      <div class="t1">
+
+        <div class="t1-intro card">
+          <h2 class="h">1분이면 예상 등급을 가늠해 볼 수 있어요</h2>
+          <p class="sub">65세 이상이거나, 65세 미만이라도 치매·뇌혈관질환 같은 노인성 질병이 있고 <b>6개월 넘게</b> 혼자 일상생활이 어려운 분이 신청 대상이에요.</p>
+          <p class="sub" style="margin-bottom:0">평소 어르신 모습에 가장 가까운 버튼을 눌러 주세요.</p>
+        </div>
+
+        <div class="t1-target card">
+          <h2 class="h">대상 확인</h2>
+          <div class="ton">
+            <p>65세 이상이신가요?</p>
+            <div class="yn" data-field="age65" role="group" aria-label="65세 이상 여부">
+              <button type="button" data-val="y" aria-pressed="false">예</button>
+              <button type="button" data-val="n" aria-pressed="false">아니오</button>
+            </div>
+          </div>
+          <div class="ton" id="diseaseRow" hidden>
+            <p>65세 미만이어도 노인성 질병(치매·뇌혈관질환·파킨슨병 등)이 있나요?</p>
+            <div class="yn" data-field="disease" role="group" aria-label="노인성 질병 여부">
+              <button type="button" data-val="y" aria-pressed="false">예</button>
+              <button type="button" data-val="n" aria-pressed="false">아니오</button>
+            </div>
+          </div>
+          <div class="ton">
+            <p>치매 진단을 받았거나 의심되나요?</p>
+            <div class="yn" data-field="dementia" role="group" aria-label="치매 진단 또는 의심 여부">
+              <button type="button" data-val="y" aria-pressed="false">예</button>
+              <button type="button" data-val="n" aria-pressed="false">아니오</button>
+            </div>
+          </div>
+          <div class="ton">
+            <p>6개월 넘게 혼자 일상생활이 어려웠나요?</p>
+            <div class="yn" data-field="months" role="group" aria-label="6개월 이상 일상생활 어려움 여부">
+              <button type="button" data-val="y" aria-pressed="false">예</button>
+              <button type="button" data-val="n" aria-pressed="false">아니오</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="t1-questions card">
+          <div class="prog">
+            <div class="prog-top">
+              <h2 class="h">간편 자가 체크 15문항</h2>
+              <b id="progText">0 / 15</b>
+            </div>
+            <div class="track"><div class="pbar" id="progBar"></div></div>
+            <p class="prog-note" id="progNote">대상 확인과 15문항에 모두 답하면 예상 등급을 보여드려요.</p>
+          </div>
+          <div id="areas"></div>
+          <div class="q-foot">
+            <button type="button" class="textbtn" id="resetT1">답변 모두 지우기</button>
+          </div>
+        </div>
+
+        <div class="t1-result card result" id="resultCard" hidden>
+          <p class="res-k">예상 등급</p>
+          <p class="res-grade" id="resGrade">3등급</p>
+          <p class="res-desc" id="resDesc"></p>
+          <div class="gauge">
+            <div class="g-track" aria-hidden="true">
+              <div class="g-fill" id="gFill"></div>
+              <i class="g-tick" style="left:45%"></i>
+              <i class="g-tick" style="left:51%"></i>
+              <i class="g-tick" style="left:60%"></i>
+              <i class="g-tick" style="left:75%"></i>
+              <i class="g-tick" style="left:95%"></i>
+              <div class="g-knob" id="gKnob"></div>
+            </div>
+            <div class="g-cap"><span>0점</span><span>등급 경계 45 · 51 · 60 · 75 · 95</span><span>100점</span></div>
+          </div>
+          <div class="res-notes" id="resNotes"></div>
+          <p class="res-none-hint" id="noneHint" hidden>등급외로 나왔다면, 3번째 탭의 매장 무료 상담을 이용해 보세요.</p>
+          <details class="rules">
+            <summary><span>등급 기준 보기</span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <div class="rules-body" id="rulesBody">
+              <p class="rules-note">15문항 간편 체크를 100점으로 환산한 참고 점수예요. 실제 공단 인정조사는 52개 항목으로 조사해요. 65세 이상 또는 65세 미만 노인성 질병자, 6개월 이상 혼자 일상생활 수행이 어려운 분이 대상이에요.</p>
+              <div class="tr" data-grade="1"><div><b>1등급</b><small>전적 도움 필요</small></div><span>95점 이상</span></div>
+              <div class="tr" data-grade="2"><div><b>2등급</b><small>상당 부분 도움 필요</small></div><span>75점 이상 95점 미만</span></div>
+              <div class="tr" data-grade="3"><div><b>3등급</b><small>부분 도움 필요</small></div><span>60점 이상 75점 미만</span></div>
+              <div class="tr" data-grade="4"><div><b>4등급</b><small>일정 부분 도움 필요</small></div><span>51점 이상 60점 미만</span></div>
+              <div class="tr" data-grade="5"><div><b>5등급</b><small>노인성 질병 치매 환자 한정</small></div><span>45점 이상 51점 미만</span></div>
+              <div class="tr" data-grade="cog"><div><b>인지지원등급</b><small>노인성 질병 치매 환자 한정</small></div><span>45점 미만</span></div>
+            </div>
+          </details>
+          <button type="button" class="btn primary" id="toCalc">이 등급으로 비용 계산하기 →</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= TAB 2 ================= -->
+    <section class="panel" id="panel-2" data-panel="2" role="tabpanel" aria-labelledby="tab-2" hidden>
+      <div class="t2">
+
+        <div class="t2-left">
+
+        <div class="t2-hero hero" id="heroCard">
+          <p class="hero-k" id="heroK">3등급 · 일반 15% 기준</p>
+          <p class="hero-l">한도액을 다 쓸 때 내 월 본인부담금 (최대)</p>
+          <p class="hero-n"><b id="heroNum">0</b><span>원</span></p>
+          <div class="hero-grid">
+            <div><span>2026년 월 한도액</span><b id="heroLimit">0원</b></div>
+            <div><span>정부 지원액</span><b id="heroSupport">0원</b></div>
+          </div>
+        </div>
+
+        <div class="t2-sim card">
+          <h2 class="h">월 비용·횟수 계산기</h2>
+          <p class="sub">방문요양을 하루 몇 분 이용할지 고르면, 한도 안에서 <b>월 최대 몇 회</b> 이용할 수 있는지와 주 3회·주 5회 이용 시 내 부담을 알려드려요.</p>
+          <p class="lbl">하루 방문 시간</p>
+          <div class="chips" id="durChips" role="group" aria-label="하루 방문 시간"></div>
+          <div class="sim-max">
+            <p class="sim-max-l">한도 안에서 월 최대</p>
+            <p class="sim-max-n"><b id="maxVisits">44</b><span>회</span></p>
+            <p class="sim-max-d" id="maxDetail"></p>
+            <p class="sim-unit"><span>1회 급여비용</span><b id="simUnit">57,020원</b><span>· 내 부담</span><b id="simUnitCopay">8,553원</b></p>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="lg lg-key"></i>한도 안 금액</span>
+            <span><i class="lg lg-red"></i>한도 초과 (100% 본인부담)</span>
+            <span><i class="lg lg-line"></i>월 한도액</span>
+          </div>
+          <div id="scheds"></div>
+          <p class="sim-note">주 3회·주 5회의 월 이용 횟수는 1년 52주를 12개월로 나눠 주 3회는 월 13회, 주 5회는 월 22회로 계산했어요.</p>
+        </div>
+
+        </div>
+
+        <div class="t2-right">
+
+        <div class="t2-pick card">
+          <h2 class="h">등급을 골라 주세요</h2>
+          <div class="chips" id="gradeChips" role="group" aria-label="장기요양 등급"></div>
+          <h2 class="h" style="margin-top:22px">본인부담 유형</h2>
+          <p class="sub" style="margin:-4px 0 10px">재가급여 기준이에요. 수급자격에 따라 달라요.</p>
+          <div class="chips" id="burdenChips" role="group" aria-label="본인부담 유형"></div>
+        </div>
+
+        <div class="t2-ref card">
+          <h2 class="h">복지용구는 한도가 따로 있어요</h2>
+          <p class="sub" style="margin-bottom:4px">휠체어·전동침대·욕창방지매트 같은 복지용구는 월 한도액과 별도로 <b>연 1,600,000원</b> 한도가 주어져요.</p>
+          <div class="ref-line"><span>복지용구 연 한도액</span><b>1,600,000원</b></div>
+          <div class="ref-line"><span>내 부담 (<span id="refRate">15%</span>) 최대</span><b id="refCopay">240,000원</b></div>
+        </div>
+
+        <details class="t2-more card more">
+          <summary><span>다른 재가급여 단가 보기 (2026년)</span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="more-body">
+            <p class="tg">방문목욕 · 1회당</p>
+            <div class="tr"><span>차량 이용 (차량 내)</span><b>88,990원</b></div>
+            <div class="tr"><span>차량 이용 (가정 내)</span><b>80,230원</b></div>
+            <div class="tr"><span>차량 미이용</span><b>50,100원</b></div>
+            <p class="tg">방문간호 · 1회당</p>
+            <div class="tr"><span>15~30분</span><b>42,880원</b></div>
+            <div class="tr"><span>30~60분</span><b>53,770원</b></div>
+            <div class="tr"><span>60분 이상</span><b>64,690원</b></div>
+            <p class="tg">주·야간보호 · 8~10시간 1일당</p>
+            <div class="tr"><span>1등급</span><b>69,730원</b></div>
+            <div class="tr"><span>2등급</span><b>64,590원</b></div>
+            <div class="tr"><span>3등급</span><b>59,640원</b></div>
+            <div class="tr"><span>4등급</span><b>58,010원</b></div>
+            <div class="tr"><span>5등급</span><b>56,360원</b></div>
+            <div class="tr"><span>인지지원등급</span><b>56,360원</b></div>
+          </div>
+        </details>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= TAB 3 ================= -->
+    <section class="panel" id="panel-3" data-panel="3" role="tabpanel" aria-labelledby="tab-3" hidden>
+      <div class="t3">
+
+        <div class="t3-steps card">
+          <h2 class="h">장기요양 신청 4단계</h2>
+          <p class="sub">신청일부터 <b>30일 이내</b>에 등급 판정 결과를 받아요. 부득이한 경우 30일 범위에서 연장될 수 있어요.</p>
+          <ol class="steps">
+            <li class="step">
+              <span class="step-n">1</span>
+              <div>
+                <h3>신청</h3>
+                <p>국민건강보험공단 지사 방문, 또는 온라인(<b>longtermcare.or.kr</b>)·The건강보험 앱·정부24에서 신청해요. 신분증과 장기요양인정신청서가 필요해요. 공단 대표번호 <b>1577-1000</b>.</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-n">2</span>
+              <div>
+                <h3>방문조사</h3>
+                <p>공단 직원이 집을 방문해 52개 항목(신체·인지·행동·간호·재활)을 조사해요. 보통 30분~1시간 걸려요.</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-n">3</span>
+              <div>
+                <h3>의사소견서</h3>
+                <p>방문조사 뒤 공단이 안내한 발급의뢰서로 병원에서 의사소견서를 받아 제출해요. 내지 않으면 등급판정을 받을 수 없어요.</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-n">4</span>
+              <div>
+                <h3>결과 통지</h3>
+                <p>등급판정위원회 심의를 거쳐 1~5등급·인지지원등급·등급외를 통지해요. 장기요양인정서와 이용계획서를 받으면 급여를 시작할 수 있어요.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="t3-check card">
+          <div class="prog-top">
+            <h2 class="h">준비서류 체크리스트</h2>
+            <b id="chkCount">0 / 9</b>
+          </div>
+          <p class="sub" style="margin:4px 0 12px">탭해서 챙긴 것에 표시해 두세요. 표시한 내용은 저장돼요.</p>
+          <div id="checklist"></div>
+        </div>
+
+        <div class="t3-store card store">
+          <h2>케어닥 부산과학기술대학교점</h2>
+          <p class="store-sub">굿모닝보청기 부산과기대점 · 숙등역 지하상가</p>
+          <div class="store-list">
+            <p>방문요양·등급신청 <b>무료 상담</b></p>
+            <p>보청기 상담 · 청력검사</p>
+          </div>
+          <p class="store-ask">전화·방문 상담 문의</p>
+          <p class="store-cta"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg><span>방문·전화 무료 상담 안내</span></p>
+          <p class="store-note">등급 신청 절차부터 함께 안내해 드려요.</p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>2026년 장기요양 수가·한도: 보건복지부고시 제2025-247호(2026.1.1 시행) · 등급 기준: 노인장기요양보험법 시행령 제7조</p>
+    <p>이 화면은 참고용 모의계산이에요. 실제 등급과 급여비용은 공단 인정조사·의사소견서·등급판정위원회 결과에 따라 달라질 수 있어요.</p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- helpers ---------- */
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var fmt = function(n){ return Math.round(n).toLocaleString('ko-KR'); };
+  var NOTE_GLYPH = {
+    'alert-circle': '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/>',
+    'info': '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/>'
+  };
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k, v){ try { localStorage.setItem(k, String(v)); } catch(e){} },
+    del: function(k){ try { localStorage.removeItem(k); } catch(e){} }
+  };
+
+  /* ---------- 2026 verified data (보건복지부고시 제2025-247호, 2026.1.1 시행) ---------- */
+  var LIMITS = { '1':2512900, '2':2331200, '3':1528200, '4':1409700, '5':1208900, 'cog':676320 };
+  var GNAME = { '1':'1등급', '2':'2등급', '3':'3등급', '4':'4등급', '5':'5등급', 'cog':'인지지원등급' };
+  var GDESC = {
+    '1':'전적 도움 필요', '2':'상당 부분 도움 필요', '3':'부분 도움 필요', '4':'일정 부분 도움 필요',
+    '5':'치매 환자 · 일정 부분 도움 필요', 'cog':'치매 환자 · 인지 지원'
+  };
+  var GRADE_IDS = ['1','2','3','4','5','cog'];
+  var BURDENS = [
+    { id:'general', label:'일반 15%', rate:0.15 },
+    { id:'d40', label:'감경 40% · 9%', rate:0.09 },
+    { id:'d60', label:'감경 60% · 6%', rate:0.06 },
+    { id:'basic', label:'기초수급 0%', rate:0 }
+  ];
+  var DURS = { '60':25320, '90':34120, '120':43430, '150':50640, '180':57020, '210':63530, '240':70080 };
+  var DUR_IDS = [60,90,120,150,180,210,240];
+  var WELFARE_LIMIT = 1600000;
+
+  var AREAS = [
+    { name:'신체기능', hint:'옷 입기 · 씻기 · 식사 · 이동 · 화장실', w:8, qs:[
+      '옷을 벗고 입기',
+      '세수하기',
+      '양치하기',
+      '식사하기 (준비된 밥 먹기)',
+      '침대·의자에서 일어나 옮겨 앉기',
+      '화장실 가서 용변 보기'
+    ]},
+    { name:'인지기능', hint:'기억력 · 시간·장소 알기', w:8, qs:[
+      '최근 일이나 사람 이름 기억하기',
+      '오늘이 며칠인지, 지금 어디인지 알기'
+    ]},
+    { name:'행동변화', hint:'배회 · 망상·환각 · 밤잠', w:4, qs:[
+      '혼자서 차분하게 지내기 (배회·서성임 없이)',
+      '혼자서 현실을 잘 구분하기 (망상·환각 없이)',
+      '밤에 혼자서 푹 자기'
+    ]},
+    { name:'간호처치', hint:'주사·투약 · 의료기구 · 욕창', w:6, qs:[
+      '주사·투약·상처 소독 같은 간호 처치를 혼자 하기',
+      '욕창·소변줄·위관(코줄) 같은 의료기구를 혼자 관리하기'
+    ]},
+    { name:'재활·보행', hint:'걷기 · 계단 · 외출', w:6, qs:[
+      '지팡이·보행기를 짚고 집 안팎 걷기',
+      '계단 오르내리기·외출하기'
+    ]}
+  ];
+  var QMETA = [];
+  AREAS.forEach(function(a){ a.qs.forEach(function(q){ QMETA.push({ q:q, w:a.w, area:a.name }); }); });
+
+  var CHECKLIST = [
+    { t:'어르신 신분증', s:'대리 신청이면 대리인 신분증도 챙겨요' },
+    { t:'장기요양인정신청서', s:'공단 지사에 비치되어 있고, 온라인에서도 받을 수 있어요' },
+    { t:'노인성 질병 증빙서류 (65세 미만)', s:'진단서·의사소견서 등 — 65세 이상은 필요 없어요' },
+    { t:'치매 진단서·검사 결과지', s:'치매 진단이나 의심이 있다면' },
+    { t:'의사소견서', s:'방문조사 뒤 공단 안내에 따라 병원에서 발급받아요' },
+    { t:'복용 중인 약 목록·약봉투', s:'방문조사 때 큰 도움이 돼요' },
+    { t:'최근 병원 진료·입퇴원 기록', s:'있으면 함께 준비해요' },
+    { t:'어르신 생활 메모', s:'하루 일과, 어려운 점, 도와주는 가족을 적어 두면 좋아요' },
+    { t:'가족관계 증명서·위임장', s:'가족이 대신 신청할 때' }
+  ];
+
+  /* ---------- state (read only; never write defaults at load) ---------- */
+  var S = {
+    tab: 1,
+    age65: store.get('ltc-t1-age65') || '',
+    disease: store.get('ltc-t1-disease') || '',
+    dementia: store.get('ltc-t1-dementia') || '',
+    months: store.get('ltc-t1-months') || '',
+    q: QMETA.map(function(_, i){ return store.get('ltc-t1-q' + (i + 1)) || ''; }),
+    grade: store.get('ltc-t2-grade') || '3',
+    burden: store.get('ltc-t2-burden') || 'general',
+    dur: store.get('ltc-t2-dur') || '180',
+    chk: CHECKLIST.map(function(_, i){ return store.get('ltc-t3-chk-' + (i + 1)) === '1'; })
+  };
+
+  /* sanitize values read from storage */
+  if (S.age65 !== 'y' && S.age65 !== 'n') S.age65 = '';
+  if (S.disease !== 'y' && S.disease !== 'n') S.disease = '';
+  if (S.dementia !== 'y' && S.dementia !== 'n') S.dementia = '';
+  if (S.months !== 'y' && S.months !== 'n') S.months = '';
+  S.q = S.q.map(function(v){ return (v === '0' || v === '1' || v === '2') ? v : ''; });
+  if (!LIMITS[S.grade]) S.grade = '3';
+  if (!BURDENS.some(function(b){ return b.id === S.burden; })) S.burden = 'general';
+  if (!DURS[S.dur]) S.dur = '180';
+
+  /* ---------- build: tab 1 ---------- */
+  function buildQuestions(){
+    var html = '';
+    var n = 0;
+    AREAS.forEach(function(a, ai){
+      html += '<section class="area" aria-labelledby="area-' + ai + '">';
+      html += '<div class="area-head"><h3 id="area-' + ai + '">' + a.name + '</h3><span class="quiet">' + a.hint + '</span></div>';
+      a.qs.forEach(function(q){
+        var i = n++;
+        html += '<div class="qitem">';
+        html += '<p class="qt"><span class="qn">' + (i + 1) + '</span><span>' + q + '</span></p>';
+        html += '<div class="ans" role="group" aria-label="' + q + '">';
+        ['혼자 가능', '일부 도움', '전적 도움'].forEach(function(lb, v){
+          html += '<button type="button" data-q="' + i + '" data-v="' + v + '" aria-pressed="false">' + lb + '</button>';
+        });
+        html += '</div></div>';
+      });
+      html += '</section>';
+    });
+    $('#areas').innerHTML = html;
+  }
+
+  function targetReady(){
+    if (S.age65 !== 'y' && S.age65 !== 'n') return false;
+    if (S.age65 === 'n' && S.disease !== 'y' && S.disease !== 'n') return false;
+    if (S.dementia !== 'y' && S.dementia !== 'n') return false;
+    return true;
+  }
+
+  function computeResult(){
+    if (S.q.some(function(v){ return v === ''; })) return null;
+    if (!targetReady()) return null;
+    var score = 0;
+    S.q.forEach(function(v, i){
+      var lv = parseInt(v, 10);
+      var w = QMETA[i].w;
+      score += lv === 2 ? w : (lv === 1 ? w / 2 : 0);
+    });
+    var eligible = (S.age65 === 'y') || (S.disease === 'y');
+    var dem = (S.dementia === 'y');
+    var grade = 'none';
+    if (eligible){
+      if (score >= 95) grade = '1';
+      else if (score >= 75) grade = '2';
+      else if (score >= 60) grade = '3';
+      else if (score >= 51) grade = '4';
+      else if (score >= 45) grade = dem ? '5' : 'none';
+      else grade = dem ? 'cog' : 'none';
+    }
+    return { score: score, grade: grade, eligible: eligible, dem: dem };
+  }
+
+  function syncToggles(){
+    $$('.yn').forEach(function(g){
+      var f = g.getAttribute('data-field');
+      Array.prototype.forEach.call(g.querySelectorAll('button'), function(b){
+        b.setAttribute('aria-pressed', S[f] === b.getAttribute('data-val') ? 'true' : 'false');
+      });
+    });
+    $('#diseaseRow').hidden = (S.age65 !== 'n');
+  }
+
+  function syncAnswers(){
+    $$('#areas .ans button').forEach(function(b){
+      var i = parseInt(b.getAttribute('data-q'), 10);
+      b.setAttribute('aria-pressed', S.q[i] === b.getAttribute('data-v') ? 'true' : 'false');
+    });
+  }
+
+  function renderResult(res){
+    var grade = res.grade;
+    $('#resGrade').textContent = (grade === 'none') ? '등급외' : GNAME[grade];
+    var desc;
+    if (grade === 'none'){
+      if (!res.eligible) desc = '신청 대상이 아닐 수 있어요 · 예상 ' + res.score + '점';
+      else if (res.score >= 45) desc = '예상 ' + res.score + '점 · 5등급은 치매 환자에게만 해당해요';
+      else desc = '예상 ' + res.score + '점 · 일상생활을 대부분 혼자 하실 수 있어요';
+    } else {
+      desc = GDESC[grade] + ' · 예상 ' + res.score + '점';
+    }
+    $('#resDesc').textContent = desc;
+
+    var pct = Math.max(0, Math.min(100, res.score));
+    $('#gFill').style.width = pct + '%';
+    $('#gKnob').style.left = pct + '%';
+
+    var notes = [];
+    if (!res.eligible) notes.push({ k:'warn', t:'65세 미만은 치매·뇌혈관질환·파킨슨병 같은 노인성 질병이 있어야 장기요양을 신청할 수 있어요.' });
+    if (res.eligible && res.score >= 45 && res.score < 51 && !res.dem) notes.push({ k:'warn', t:'5등급은 노인성 질병(치매) 환자에게만 해당해요. 치매가 아니면 51점 이상(4등급)이어야 해요.' });
+    if (S.months === 'n') notes.push({ k:'warn', t:'장기요양은 6개월 넘게 혼자 일상생활이 어려울 때 해당해요. 기간이 짧다면 상담을 먼저 받아 보세요.' });
+    notes.push({ k:'info', t:'공단 실제 인정조사·의사소견서·등급판정위원회 결과와 다를 수 있는 참고용 모의계산입니다.' });
+    $('#resNotes').innerHTML = notes.map(function(n){
+      var g = (n.k === 'warn') ? 'alert-circle' : 'info';
+      return '<p class="note ' + (n.k === 'warn' ? 'warn' : '') + '"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">' + NOTE_GLYPH[g] + '</svg><span>' + n.t + '</span></p>';
+    }).join('');
+
+    $$('#rulesBody .tr').forEach(function(r){
+      r.classList.toggle('is-on', r.getAttribute('data-grade') === grade);
+    });
+
+    var can = (grade !== 'none');
+    $('#toCalc').hidden = !can;
+    $('#noneHint').hidden = can;
+  }
+
+  function renderTab1(){
+    var answered = S.q.filter(function(v){ return v !== ''; }).length;
+    $('#progText').textContent = answered + ' / 15';
+    $('#progBar').style.width = (answered / 15 * 100) + '%';
+
+    var res = computeResult();
+    var card = $('#resultCard');
+    if (res){
+      card.hidden = false;
+      $('#progNote').hidden = true;
+      renderResult(res);
+    } else {
+      card.hidden = true;
+      $('#progNote').hidden = false;
+      $('#progNote').textContent = (answered >= 15)
+        ? '대상 확인에 답하면 예상 등급을 보여드려요.'
+        : '대상 확인과 15문항에 모두 답하면 예상 등급을 보여드려요.';
+    }
+  }
+
+  function maybeScrollResult(){
+    if (window.matchMedia('(max-width: 959px)').matches){
+      var card = $('#resultCard');
+      window.setTimeout(function(){
+        if (!card.hidden) card.scrollIntoView({ behavior:'smooth', block:'start' });
+      }, 80);
+    }
+  }
+
+  /* ---------- build: tab 2 ---------- */
+  function buildCalcChips(){
+    $('#gradeChips').innerHTML = GRADE_IDS.map(function(g){
+      return '<button type="button" class="chip" data-grade="' + g + '" aria-pressed="false">' + GNAME[g] + '</button>';
+    }).join('');
+    $('#burdenChips').innerHTML = BURDENS.map(function(b){
+      return '<button type="button" class="chip" data-burden="' + b.id + '" aria-pressed="false">' + b.label + '</button>';
+    }).join('');
+    $('#durChips').innerHTML = DUR_IDS.map(function(d){
+      return '<button type="button" class="chip" data-dur="' + d + '" aria-pressed="false">' + d + '분</button>';
+    }).join('');
+  }
+
+  function currentBurden(){
+    for (var i = 0; i < BURDENS.length; i++){ if (BURDENS[i].id === S.burden) return BURDENS[i]; }
+    return BURDENS[0];
+  }
+
+  function renderCalc(){
+    var limit = LIMITS[S.grade];
+    var b = currentBurden();
+    var rate = b.rate;
+    var pct = Math.round(rate * 100);
+    var copay = Math.round(limit * rate);
+    var support = limit - copay;
+
+    $('#heroK').textContent = GNAME[S.grade] + ' · ' + b.label + ' 기준';
+    $('#heroNum').textContent = fmt(copay);
+    $('#heroLimit').textContent = fmt(limit) + '원';
+    $('#heroSupport').textContent = fmt(support) + '원';
+
+    $$('#gradeChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', c.getAttribute('data-grade') === S.grade ? 'true' : 'false'); });
+    $$('#burdenChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', c.getAttribute('data-burden') === S.burden ? 'true' : 'false'); });
+    $$('#durChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', parseInt(c.getAttribute('data-dur'), 10) === parseInt(S.dur, 10) ? 'true' : 'false'); });
+
+    var unit = DURS[S.dur];
+    var maxV = Math.floor(limit / unit);
+    var maxTotal = maxV * unit;
+    var maxWithin = Math.min(maxTotal, limit);
+    var maxOver = Math.max(0, maxTotal - limit);
+    var maxCopay = Math.round(maxWithin * rate) + maxOver;
+    var maxRemain = Math.max(0, limit - maxTotal);
+
+    $('#simUnit').textContent = fmt(unit) + '원';
+    $('#simUnitCopay').textContent = fmt(Math.round(unit * rate)) + '원';
+    $('#maxVisits').textContent = fmt(maxV);
+    $('#maxDetail').innerHTML = maxV + '회 이용 시 총 ' + fmt(maxTotal) + '원 · 내 부담 <b>' + fmt(maxCopay) + '원</b> · 남는 한도 ' + fmt(maxRemain) + '원';
+
+    var rows = [3, 5].map(function(w){
+      var v = Math.round(w * 52 / 12);
+      var total = v * unit;
+      var within = Math.min(total, limit);
+      var over = Math.max(0, total - limit);
+      var c = Math.round(within * rate) + over;
+      var rem = Math.max(0, limit - total);
+      return { w:w, v:v, total:total, within:within, over:over, c:c, rem:rem };
+    });
+    var scale = Math.max(limit, rows[0].total, rows[1].total);
+    var showLimit = (scale - limit) > 0.5;
+
+    $('#scheds').innerHTML = rows.map(function(r){
+      var inPct = r.within / scale * 100;
+      var overPct = r.over / scale * 100;
+      var limPct = limit / scale * 100;
+      var inRadius = r.over > 0 ? '999px 0 0 999px' : '999px';
+      var bar = '<span class="b-in" style="width:' + inPct.toFixed(2) + '%;border-radius:' + inRadius + '"></span>';
+      if (r.over > 0) bar += '<span class="b-over" style="left:' + inPct.toFixed(2) + '%;width:' + overPct.toFixed(2) + '%"></span>';
+      if (showLimit) bar += '<i class="b-limit" style="left:' + limPct.toFixed(2) + '%"></i>';
+      var sub = '<span>월 총 급여비용 <b>' + fmt(r.total) + '원</b></span>';
+      if (r.over > 0) sub += '<span>한도 초과 <b>' + fmt(r.over) + '원</b></span>';
+      else sub += '<span>남는 한도 <b>' + fmt(r.rem) + '원</b></span>';
+      var overLine = (r.over > 0)
+        ? '<p class="sched-over">한도 안 ' + fmt(r.within) + '원 × ' + pct + '% + 한도 초과 ' + fmt(r.over) + '원 × 100%</p>'
+        : '';
+      return '<div class="sched">'
+        + '<div class="sched-top"><span class="sched-name">주 ' + r.w + '회 <small>월 ' + r.v + '회</small></span>'
+        + '<span class="sched-copay"><small>내 부담</small>' + fmt(r.c) + '원</span></div>'
+        + '<div class="sbar" aria-hidden="true">' + bar + '</div>'
+        + '<div class="sched-sub">' + sub + '</div>'
+        + overLine
+        + '</div>';
+    }).join('');
+
+    $('#refRate').textContent = pct + '%';
+    $('#refCopay').textContent = fmt(Math.round(WELFARE_LIMIT * rate)) + '원';
+  }
+
+  /* ---------- build: tab 3 ---------- */
+  function buildChecklist(){
+    $('#checklist').innerHTML = CHECKLIST.map(function(c, i){
+      return '<button type="button" class="chk" role="checkbox" aria-checked="false" data-i="' + i + '">'
+        + '<span class="box" aria-hidden="true"></span>'
+        + '<span class="chk-t">' + c.t + '<small>' + c.s + '</small></span>'
+        + '</button>';
+    }).join('');
+  }
+
+  function renderChecklist(){
+    $$('#checklist .chk').forEach(function(b){
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      b.setAttribute('aria-checked', S.chk[i] ? 'true' : 'false');
+    });
+    $('#chkCount').textContent = S.chk.filter(Boolean).length + ' / ' + CHECKLIST.length;
+  }
+
+  /* ---------- tabs ---------- */
+  function showTab(n){
+    S.tab = n;
+    try { sessionStorage.setItem('ltc-tab', String(n)); } catch(e){}
+    $$('.tab').forEach(function(b){
+      var on = parseInt(b.getAttribute('data-tab'), 10) === n;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    $$('.panel').forEach(function(p){
+      p.hidden = parseInt(p.getAttribute('data-panel'), 10) !== n;
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- events ---------- */
+  function bindEvents(){
+    /* tabs */
+    $$('.tab').forEach(function(b){
+      b.addEventListener('click', function(){ showTab(parseInt(b.getAttribute('data-tab'), 10)); });
+      b.addEventListener('keydown', function(e){
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var next = S.tab + (e.key === 'ArrowRight' ? 1 : -1);
+        if (next < 1) next = 3;
+        if (next > 3) next = 1;
+        showTab(next);
+        var nb = $('.tab[data-tab="' + next + '"]');
+        if (nb) nb.focus();
+      });
+    });
+
+    /* 대상 확인 toggles */
+    $$('.yn').forEach(function(g){
+      g.addEventListener('click', function(e){
+        var b = e.target.closest('button');
+        if (!b) return;
+        var f = g.getAttribute('data-field');
+        var v = b.getAttribute('data-val');
+        S[f] = v;
+        store.set('ltc-t1-' + f, v);
+        syncToggles();
+        renderTab1();
+        if (computeResult()) maybeScrollResult();
+      });
+    });
+
+    /* 15 answers */
+    $('#areas').addEventListener('click', function(e){
+      var b = e.target.closest('.ans button');
+      if (!b) return;
+      var i = parseInt(b.getAttribute('data-q'), 10);
+      var v = b.getAttribute('data-v');
+      var was = computeResult() !== null;
+      S.q[i] = v;
+      store.set('ltc-t1-q' + (i + 1), v);
+      syncAnswers();
+      renderTab1();
+      if (!was && computeResult() !== null) maybeScrollResult();
+    });
+
+    /* reset */
+    var resetArmed = false;
+    var resetTimer = null;
+    var resetBtn = $('#resetT1');
+    resetBtn.addEventListener('click', function(){
+      if (!resetArmed){
+        resetArmed = true;
+        resetBtn.textContent = '한 번 더 누르면 모두 지워요';
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(function(){
+          resetArmed = false;
+          resetBtn.textContent = '답변 모두 지우기';
+        }, 3000);
+        return;
+      }
+      resetArmed = false;
+      window.clearTimeout(resetTimer);
+      resetBtn.textContent = '답변 모두 지우기';
+      S.age65 = S.disease = S.dementia = S.months = '';
+      ['age65', 'disease', 'dementia', 'months'].forEach(function(f){ store.del('ltc-t1-' + f); });
+      S.q = S.q.map(function(){ return ''; });
+      for (var i = 1; i <= QMETA.length; i++) store.del('ltc-t1-q' + i);
+      syncToggles();
+      syncAnswers();
+      renderTab1();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    /* go to calculator with the estimated grade */
+    $('#toCalc').addEventListener('click', function(){
+      var res = computeResult();
+      if (!res || res.grade === 'none') return;
+      S.grade = res.grade;
+      store.set('ltc-t2-grade', S.grade);
+      renderCalc();
+      showTab(2);
+    });
+
+    /* tab 2 pickers */
+    $('#gradeChips').addEventListener('click', function(e){
+      var b = e.target.closest('button');
+      if (!b) return;
+      S.grade = b.getAttribute('data-grade');
+      store.set('ltc-t2-grade', S.grade);
+      renderCalc();
+    });
+    $('#burdenChips').addEventListener('click', function(e){
+      var b = e.target.closest('button');
+      if (!b) return;
+      S.burden = b.getAttribute('data-burden');
+      store.set('ltc-t2-burden', S.burden);
+      renderCalc();
+    });
+    $('#durChips').addEventListener('click', function(e){
+      var b = e.target.closest('button');
+      if (!b) return;
+      S.dur = b.getAttribute('data-dur');
+      store.set('ltc-t2-dur', S.dur);
+      renderCalc();
+    });
+
+    /* tab 3 checklist */
+    $('#checklist').addEventListener('click', function(e){
+      var b = e.target.closest('.chk');
+      if (!b) return;
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      S.chk[i] = !S.chk[i];
+      store.set('ltc-t3-chk-' + (i + 1), S.chk[i] ? '1' : '0');
+      renderChecklist();
+    });
+  }
+
+  /* ---------- init ---------- */
+  buildQuestions();
+  buildCalcChips();
+  buildChecklist();
+  syncToggles();
+  syncAnswers();
+  renderTab1();
+  renderCalc();
+  renderChecklist();
+  bindEvents();
+
+  var startTab = 1;
+  try {
+    var saved = parseInt(sessionStorage.getItem('ltc-tab'), 10);
+    if (saved >= 1 && saved <= 3) startTab = saved;
+  } catch(e){}
+  showTab(startTab);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>케어링크 간병 MVP</title>
+<meta name="description" content="보험금 청구 100% 증빙 연동 간병인 매칭 MVP — 보호자·보험설계사·간병인 역할별 매칭 체험, 증빙 서류, 수익 시뮬레이터.">
+<meta name="theme-color" content="#14181F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230E6B5C'/%3E%3Cpath d='M19 33.5l8.5 8.5L45 23' fill='none' stroke='%23ffffff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+  --text:#111214; --quiet:#666B73; --faint:#9AA0A8;
+  --key:#000000; --on-key:#FFFFFF; --track:#E4E7EB;
+  --green:#177342; --amber:#8A5A00; --red:#B42318; --blue:#1D4ED8;
+  --r-card:20px; --r-part:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+    --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214; --track:rgb(255 255 255 / .16);
+    --green:#62CE92; --amber:#F0B65A; --red:#F2837B; --blue:#8CB4FF;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--ground); color:var(--text);
+  font-family:Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size:15px; line-height:1.45; font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:break-word; -webkit-tap-highlight-color:transparent;
+}
+button,input{font:inherit; color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p,dl,dd{margin:0}
+.glyph{width:20px; height:20px; flex:none; display:inline-block; vertical-align:-4px}
+.mono{font-family:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing:-.02em}
+
+.wrap{max-width:1120px; margin:0 auto; padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
+@media (min-width:900px){ .wrap{padding:30px 24px calc(44px + env(safe-area-inset-bottom))} }
+
+/* header */
+.top{margin:0 2px 16px}
+.top-row{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.top-txt{min-width:0; flex:1 1 220px}
+.top h1{font-size:25px; line-height:1.2; font-weight:800; letter-spacing:-.025em; text-wrap:balance}
+.top p{margin-top:6px; font-size:13px; color:var(--quiet)}
+@media (min-width:900px){ .top h1{font-size:30px} }
+.arch-btn{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  min-height:44px; padding:0 14px; border:0; border-radius:999px;
+  background:var(--fill); color:var(--text); font-size:13px; font-weight:700; letter-spacing:-.01em;
+  -webkit-appearance:none; appearance:none; transition:transform .12s ease-out;
+}
+.arch-btn:active{transform:scale(.97)}
+.arch-btn:focus-visible{outline:3px solid var(--key); outline-offset:2px}
+.arch-btn .glyph{width:16px; height:16px}
+
+/* tab bar: bottom on phone, pills on wide */
+.tabs{
+  position:fixed; left:0; right:0; bottom:0; z-index:30;
+  display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;
+  background:var(--card); padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+}
+.tab{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  min-height:56px; padding:4px 2px; border:0; border-radius:14px; background:transparent;
+  color:var(--quiet); font-size:11px; font-weight:600; line-height:1.2; letter-spacing:-.02em;
+  -webkit-appearance:none; appearance:none;
+  transition:transform 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+.tab span{text-wrap:balance; text-align:center}
+.tab .glyph{width:22px; height:22px}
+.tab:active{transform:scale(.96)}
+.tab[aria-selected="true"]{background:var(--key); color:var(--on-key)}
+@media (min-width:900px){
+  .tabs{position:static; display:flex; gap:6px; background:transparent; padding:0; margin:0 0 18px}
+  .tab{flex-direction:row; gap:7px; min-height:44px; padding:0 16px; border-radius:999px; background:var(--fill); color:var(--quiet); font-size:14px; letter-spacing:-.01em}
+  .tab .glyph{width:18px; height:18px}
+  .tab[aria-selected="true"]{background:var(--key); color:var(--on-key)}
+  .tab:active{transform:scale(.97)}
+}
+
+/* surfaces and type */
+.card{background:var(--card); border-radius:var(--r-card); padding:16px}
+@media (min-width:900px){ .card{padding:20px} }
+.sec-title{font-size:16px; font-weight:700; letter-spacing:-.015em; line-height:1.3}
+.sec-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px}
+.cap{font-size:12.5px; color:var(--quiet); line-height:1.45}
+.count{font-size:12.5px; color:var(--quiet); font-weight:600; white-space:nowrap}
+.block{margin-top:14px; background:var(--fill); border-radius:14px; padding:13px 14px}
+.block.first{margin-top:0}
+.block-t{font-size:13.5px; font-weight:700; line-height:1.35}
+.sl-cap{margin-top:6px; font-size:12px; color:var(--quiet); line-height:1.4}
+.fine{margin-top:12px; font-size:11.5px; color:var(--quiet); line-height:1.5}
+
+/* role switcher */
+.roles{
+  display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;
+  background:var(--fill); border-radius:999px; padding:4px; margin:0 0 14px; max-width:520px;
+}
+.role{
+  min-height:44px; padding:0 8px; border:0; border-radius:999px; background:transparent;
+  color:var(--quiet); font-size:14px; font-weight:600;
+  transition:transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.role:active{transform:scale(.97)}
+.role[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+
+/* layouts */
+.g-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
+@media (min-width:900px){ .g-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:16px; align-items:start} }
+.ag-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
+.ag-col{display:flex; flex-direction:column; gap:14px; min-width:0}
+@media (min-width:900px){
+  .ag-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:16px; align-items:start}
+  .ag-col{gap:16px}
+}
+.cg-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px}
+@media (min-width:900px){ .cg-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start} }
+
+/* form pieces */
+.grp{margin:0 0 16px}
+.grp:last-child{margin-bottom:0}
+.grp-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px}
+.grp-label{font-size:13.5px; font-weight:600}
+.grp-val{font-size:14.5px; font-weight:700}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.pill{
+  min-height:44px; padding:0 16px; border:0; border-radius:999px; background:var(--fill);
+  color:var(--text); font-size:14px; font-weight:600;
+  transition:transform 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+.pill:active{transform:scale(.97)}
+.pill[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+.opts{display:flex; flex-direction:column; gap:8px}
+.opt{
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
+  width:100%; min-height:56px; padding:10px 14px; border:0; border-radius:14px; background:var(--fill);
+  color:var(--text);
+  transition:transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.opt:active{transform:scale(.98)}
+.opt b{font-size:14.5px; font-weight:600; line-height:1.3}
+.opt small{font-size:12.5px; color:var(--quiet); line-height:1.35}
+.opt[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+.opt[aria-pressed="true"] small{color:inherit; opacity:.72}
+.daychips{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px}
+@media (min-width:900px){ .daychips{grid-template-columns:repeat(7, minmax(0,1fr))} }
+.dchip{
+  height:44px; border:0; border-radius:12px; background:var(--fill); color:var(--text);
+  font-size:14px; font-weight:600;
+  transition:transform 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+.dchip:active{transform:scale(.95)}
+.dchip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+.field{
+  width:100%; min-height:48px; padding:0 14px; border:0; border-radius:12px;
+  background:var(--fill); color:var(--text); font-size:15px;
+  -webkit-appearance:none; appearance:none;
+}
+.field-gap{margin-top:8px}
+.field::placeholder{color:var(--faint)}
+.field:focus{outline:2px solid var(--key); outline-offset:0}
+.field[type=number]{-moz-appearance:textfield}
+.field[type=number]::-webkit-outer-spin-button,
+.field[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+.numwrap{display:flex; align-items:center; gap:5px; font-size:13.5px; font-weight:600}
+.numfield{width:112px; min-height:44px; padding:0 10px; text-align:right; font-weight:700; font-size:14.5px}
+
+/* range */
+input[type=range]{
+  -webkit-appearance:none; appearance:none; display:block; width:100%; height:44px; margin:0;
+  background:transparent; cursor:pointer; touch-action:pan-y;
+}
+input[type=range]:focus{outline:none}
+input[type=range]:focus-visible{outline:2px solid var(--key); outline-offset:2px; border-radius:8px}
+input[type=range]::-webkit-slider-runnable-track{
+  height:8px; border-radius:999px;
+  background:linear-gradient(to right, var(--key) 0 var(--pct,50%), var(--track) var(--pct,50%) 100%);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-9px;
+  border-radius:50%; background:var(--card); border:2.5px solid var(--key);
+}
+input[type=range]::-moz-range-track{height:8px; border-radius:999px; background:var(--track)}
+input[type=range]::-moz-range-progress{height:8px; border-radius:999px; background:var(--key)}
+input[type=range]::-moz-range-thumb{width:22px; height:22px; border-radius:50%; background:var(--card); border:2.5px solid var(--key)}
+
+/* alert */
+.alert{display:flex; align-items:flex-start; gap:9px; margin-top:10px; padding:12px 13px; border-radius:12px; background:var(--fill)}
+.alert .glyph{color:var(--red); margin-top:1px}
+.alert b{display:block; font-size:13.5px; font-weight:700; color:var(--red); line-height:1.35}
+.alert p{margin-top:2px; font-size:12.5px; color:var(--text); line-height:1.45}
+.doc-warn{margin:0 0 14px}
+
+/* result numbers */
+.total-line{display:flex; align-items:baseline; gap:2px; margin-top:4px}
+.total-num{font-size:32px; font-weight:800; line-height:1.1; letter-spacing:-.02em}
+.unit{font-size:.6em; font-weight:700; color:var(--quiet); letter-spacing:0; margin-left:2px}
+.total-sub{margin-top:4px; font-size:12.5px; color:var(--quiet)}
+.fee{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+.fee + .fee{margin-top:12px}
+.fee-l{min-width:0}
+.fee-t{font-size:13.5px; font-weight:600; line-height:1.35}
+.fee-c{margin-top:2px; font-size:12px; color:var(--quiet); line-height:1.4}
+.fee-r{flex:none; text-align:right}
+.fee-v{font-size:15px; font-weight:700; line-height:1.35}
+.payrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:12px; font-size:13.5px; font-weight:600}
+.payrow b{font-size:15px; font-weight:800; white-space:nowrap}
+.warnline{margin-top:8px; font-size:12.5px; font-weight:600; color:var(--red); line-height:1.4}
+
+/* tags and dots */
+.tag{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--quiet); white-space:nowrap; line-height:1.3}
+.tag .dot{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+.tag.green{color:var(--green)}
+.tag.red{color:var(--red)}
+.tag.amber{color:var(--amber)}
+.tag.blue{color:var(--blue)}
+.tag.plain{background:var(--fill); padding:2px 8px; border-radius:999px; font-size:11.5px; color:var(--quiet); font-weight:600}
+
+/* evidence list */
+.ev-list{margin-top:9px; display:flex; flex-direction:column; gap:8px}
+.ev{display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; line-height:1.35}
+.ev .glyph{color:var(--green); width:18px; height:18px}
+
+/* buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:48px; padding:0 18px; border:0; border-radius:14px;
+  background:var(--key); color:var(--on-key); font-size:15px; font-weight:700;
+  transition:transform 120ms ease-out, opacity 120ms ease-out;
+}
+.btn:active{transform:scale(.97)}
+.btn .glyph{width:18px; height:18px}
+.btn.block-btn{width:100%; margin-top:14px}
+.copy-btn{min-height:44px; padding:0 14px; font-size:14px; flex:none}
+
+/* agent */
+.link-row{display:flex; gap:8px; align-items:stretch}
+.link-box{
+  flex:1; min-width:0; display:flex; align-items:center; min-height:44px; padding:8px 12px;
+  border-radius:12px; background:var(--fill); font-size:12.5px; line-height:1.35;
+  overflow-wrap:anywhere; word-break:break-all;
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+}
+.cust-list{margin-top:2px}
+.cust{display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:56px; padding:6px 0}
+.cust-n{font-size:14px; font-weight:600; line-height:1.35}
+.cust-s{margin-top:1px; font-size:12.5px; color:var(--quiet); line-height:1.35}
+.conv{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px}
+.tile{background:var(--fill); border-radius:12px; padding:12px}
+.tile-n{font-size:22px; font-weight:800; line-height:1.15; letter-spacing:-.02em}
+.tile-c{margin-top:3px; font-size:12px; color:var(--quiet); line-height:1.3}
+
+/* caregiver requests */
+.req-list{display:grid; grid-template-columns:minmax(0,1fr); gap:12px}
+@media (min-width:900px){ .req-list{grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px} }
+.req{display:flex; flex-direction:column}
+.req-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.req h3{font-size:16px; font-weight:700; letter-spacing:-.015em; line-height:1.3}
+.req-sub{margin-top:3px; font-size:13px; line-height:1.4}
+.req-meta{margin-top:1px; font-size:12.5px; color:var(--quiet); line-height:1.4}
+.req-btn{margin-top:12px; width:100%; min-height:44px; font-size:14px}
+.req-btn .glyph{display:none}
+.req-btn[aria-pressed="true"]{background:var(--fill); color:var(--text)}
+.req-btn[aria-pressed="true"] .glyph{display:inline-block}
+.rrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:13px; line-height:1.4}
+.rrow + .rrow{margin-top:7px}
+.rrow span{color:var(--quiet)}
+.rrow b{font-weight:700; white-space:nowrap}
+
+/* docs */
+.proto{
+  display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px;
+  padding:8px 14px; border-radius:14px; background:var(--key); color:var(--on-key);
+  font-size:14.5px; font-weight:700; letter-spacing:-.01em; text-align:center;
+}
+.docs-head{margin:10px 2px 14px}
+.docs{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
+@media (min-width:980px){ .docs{grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; align-items:start} }
+.doc-head{display:flex; align-items:center; gap:10px; margin-bottom:12px}
+.doc-pic{width:36px; height:36px; flex:none; object-fit:contain}
+svg.doc-pic{padding:7px; border-radius:10px; background:var(--fill); color:var(--key)}
+.doc-head h2{font-size:16px; font-weight:700; letter-spacing:-.015em; line-height:1.3}
+.paper{position:relative; background:var(--fill); border-radius:12px; padding:14px; overflow:hidden}
+.paper::after{
+  content:"시제품 · 효력 없음"; position:absolute; right:-10px; top:42%;
+  transform:rotate(-15deg); font-size:22px; font-weight:800; color:var(--faint);
+  opacity:.3; letter-spacing:.02em; pointer-events:none; white-space:nowrap;
+}
+.paper > *{position:relative; z-index:1}
+.doc-title{font-size:15px; font-weight:800; text-align:center; letter-spacing:.04em; margin-bottom:10px}
+.dl{display:grid; grid-template-columns:84px minmax(0,1fr); gap:6px 10px; font-size:12.5px; line-height:1.45}
+.dl dt{color:var(--quiet)}
+.dl dd{font-weight:500; overflow-wrap:anywhere}
+.doc-claim{margin-top:12px; font-size:12.5px; line-height:1.5; font-weight:500}
+.doc-sign{margin-top:10px; text-align:center; font-size:12px; color:var(--quiet)}
+.paper-note{margin-top:10px; font-size:12px; color:var(--quiet); line-height:1.45}
+.d2-scroll{max-height:250px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:4px}
+.d2-row{
+  display:grid; grid-template-columns:44px 42px minmax(0,1fr); gap:6px;
+  padding:5px 0; font-size:12px; line-height:1.4;
+}
+.d2-row.head{color:var(--quiet); font-weight:600; position:sticky; top:0; background:var(--fill); z-index:2}
+.d2-act{font-weight:500; overflow-wrap:anywhere}
+
+/* sim */
+.sim-grid{display:flex; flex-direction:column; gap:14px}
+.hero{
+  order:-1; border-radius:var(--r-card); padding:18px; overflow:hidden; color:#fff;
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(14,107,92,.92) 0%, rgba(14,107,92,0) 58%),
+    radial-gradient(90% 120% at 100% 0%, rgba(29,78,137,.85) 0%, rgba(29,78,137,0) 62%),
+    linear-gradient(135deg, #0C4F5C 0%, #12324F 50%, #14181F 100%);
+}
+@media (min-width:900px){
+  .sim-grid{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:16px; align-items:start}
+  .hero{order:0; position:sticky; top:16px}
+}
+.hero-cap{font-size:12.5px; color:rgb(255 255 255 / .72); line-height:1.35}
+.hero-num{margin-top:4px; font-size:clamp(28px, 8.5vw, 36px); font-weight:800; line-height:1.1; letter-spacing:-.02em; color:#fff; overflow-wrap:anywhere}
+.hero-num .unit{color:rgb(255 255 255 / .72)}
+.hero-two{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:16px}
+.hero-two .v{margin-top:3px; font-size:16px; font-weight:700; line-height:1.25; color:#fff; overflow-wrap:anywhere}
+.hero-two .v .unit{font-size:.8em; font-weight:600}
+.hero-break{margin-top:16px; background:rgb(255 255 255 / .12); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:7px}
+.hero-break .r{display:flex; justify-content:space-between; gap:10px; font-size:13px; line-height:1.35}
+.hero-break .r span{color:rgb(255 255 255 / .72)}
+.hero-break .r b{font-weight:600; color:#fff; white-space:nowrap}
+.sl + .sl{margin-top:14px}
+.sl-head{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px}
+.sl-head label{font-size:13.5px; font-weight:600; line-height:1.35}
+.sl-val{font-size:14.5px; font-weight:700; white-space:nowrap}
+.capcheck{display:flex; align-items:center; gap:7px; margin-top:8px; font-size:12px; font-weight:600; color:var(--green); line-height:1.4}
+.capcheck .glyph{width:16px; height:16px}
+.lawbox{margin-top:16px; background:var(--fill); border-radius:14px; padding:13px 14px}
+.law-t{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; line-height:1.35}
+.law-t .glyph{width:16px; height:16px; color:var(--quiet)}
+.law-list{margin:6px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--quiet); line-height:1.5}
+
+/* checklist */
+.chk-info-p{margin-top:4px; font-size:12.5px; line-height:1.5}
+.chk-list{margin-top:4px}
+.chk{
+  display:flex; align-items:flex-start; gap:12px; width:100%; min-height:56px;
+  padding:12px 2px; border:0; border-radius:12px; background:transparent; text-align:left;
+  transition:transform 120ms ease-out;
+}
+.chk:active{transform:scale(.985)}
+.box{
+  flex:none; width:24px; height:24px; margin-top:1px; border-radius:7px;
+  border:1.5px solid var(--quiet); display:flex; align-items:center; justify-content:center;
+  color:transparent; transition:background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.box .glyph{width:16px; height:16px}
+.chk[aria-checked="true"] .box{background:var(--key); border-color:var(--key); color:var(--on-key)}
+.chk-body{display:flex; flex-direction:column; gap:2px; min-width:0}
+.chk-t{font-size:14.5px; font-weight:600; line-height:1.35}
+.chk-s{font-size:12.5px; color:var(--quiet); line-height:1.4}
+.note-line{display:flex; align-items:flex-start; gap:8px; margin:14px 2px 0; font-size:12.5px; color:var(--quiet); line-height:1.45}
+.note-line .glyph{width:16px; height:16px; margin-top:2px}
+
+/* architecture modal */
+body.modal-open{overflow:hidden}
+.modal{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:14px}
+.modal[hidden]{display:none}
+.modal-back{position:absolute; inset:0; background:rgb(8 12 18 / .66)}
+.modal-panel{
+  position:relative; width:min(940px, 100%); max-height:calc(100vh - 28px); overflow:auto;
+  display:flex; flex-direction:column; gap:12px; background:var(--card); color:var(--text);
+  border-radius:20px; padding:14px; box-shadow:0 24px 60px rgb(0 0 0 / .45);
+}
+@media (min-width:600px){ .modal-panel{padding:18px} }
+.modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.modal-head-txt{min-width:0}
+.modal-head h2{font-size:17px; font-weight:800; letter-spacing:-.015em; line-height:1.3}
+.modal-head p{margin-top:3px; font-size:12.5px; color:var(--quiet); line-height:1.4}
+.modal-close{
+  flex:none; width:44px; height:44px; border:0; border-radius:50%; background:var(--fill); color:var(--text);
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.modal-close:focus-visible{outline:3px solid var(--key); outline-offset:2px}
+.modal-imgwrap{border-radius:12px; overflow:hidden; background:var(--fill); border:1px solid var(--track)}
+.modal-imgwrap img{display:block; width:100%; height:auto}
+.modal-full{
+  display:flex; align-items:center; justify-content:center; min-height:46px; padding:0 16px;
+  border-radius:12px; background:var(--fill); color:var(--text); font-size:13.5px; font-weight:700; text-decoration:none;
+}
+.modal-full:focus-visible{outline:3px solid var(--key); outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div class="top-txt">
+        <h1>케어링크 간병 MVP</h1>
+        <p>보험금 청구 100% 증빙 연동 간병인 매칭 · 기획 검토용 시제품</p>
+      </div>
+      <button type="button" class="arch-btn" id="archOpen" aria-haspopup="dialog" aria-controls="archModal">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16.5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15" y="16.5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v4M6 16.5V14a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 14v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>서비스 체계도</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="화면">
+    <button type="button" class="tab" role="tab" id="tab-match" data-tab="match" aria-controls="panel-match" aria-selected="true" tabindex="0">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>매칭 체험</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-docs" data-tab="docs" aria-controls="panel-docs" aria-selected="false" tabindex="-1">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>증빙 서류</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-sim" data-tab="sim" aria-controls="panel-sim" aria-selected="false" tabindex="-1">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="6" y="11" width="3" height="6" rx="1" fill="currentColor"/><rect x="10.5" y="7" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="4" width="3" height="13" rx="1" fill="currentColor"/></svg><span>수익 시뮬레이터</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-check" data-tab="check" aria-controls="panel-check" aria-selected="false" tabindex="-1">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>등록 체크리스트</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ============ 1. 매칭 체험 ============ -->
+    <section id="panel-match" class="panel" role="tabpanel" aria-labelledby="tab-match">
+      <div class="roles" role="group" aria-label="역할 선택">
+        <button type="button" class="role" data-role="guardian" aria-pressed="true">보호자</button>
+        <button type="button" class="role" data-role="agent" aria-pressed="false">보험설계사</button>
+        <button type="button" class="role" data-role="caregiver" aria-pressed="false">간병인</button>
+      </div>
+
+      <!-- 보호자 -->
+      <div class="roleview" data-role="guardian">
+        <div class="g-grid">
+          <div class="card">
+            <div class="grp">
+              <div class="grp-head"><span class="grp-label" id="lbl-hospital">입원 병원</span></div>
+              <div class="chips" role="group" aria-labelledby="lbl-hospital">
+                <button type="button" class="pill hchip" data-hospital="부민병원" aria-pressed="true">부민병원</button>
+                <button type="button" class="pill hchip" data-hospital="센트럴병원" aria-pressed="false">센트럴병원</button>
+                <button type="button" class="pill hchip" data-hospital="__custom" aria-pressed="false">직접입력</button>
+              </div>
+              <input type="text" class="field field-gap" id="hospitalCustom" maxlength="24" placeholder="병원명을 직접 입력하세요" autocomplete="off" hidden>
+            </div>
+
+            <div class="grp">
+              <div class="grp-head"><span class="grp-label" id="lbl-ward">병동 유형</span></div>
+              <div class="opts" role="group" aria-labelledby="lbl-ward">
+                <button type="button" class="opt wopt" data-ward="general" aria-pressed="true"><b>일반 병동</b><small>사적 간병인 사용일당 청구 가능</small></button>
+                <button type="button" class="opt wopt" data-ward="integrated" aria-pressed="false"><b>간호·간병통합서비스 병동</b><small>약관상 사적 간병인 사용일당 제외 다수</small></button>
+              </div>
+              <div class="alert" id="wardWarn" role="status" hidden>
+                <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/></svg>
+                <div>
+                  <b>통합병동은 보험금 지급 제외 위험</b>
+                  <p>간호·간병통합서비스 병동 입원자는 사적 간병인 사용일당이 약관상 지급 제외되는 경우가 많아요. 간병인 배정 전 보험사·약관 확인이 꼭 필요합니다.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grp">
+              <div class="grp-head"><span class="grp-label" id="lbl-days">간병 일수</span><span class="grp-val" id="daysVal">5일</span></div>
+              <div class="daychips" role="group" aria-labelledby="lbl-days">
+                <button type="button" class="dchip" data-day="1" aria-pressed="false" aria-label="1일">1</button>
+                <button type="button" class="dchip" data-day="2" aria-pressed="false" aria-label="2일">2</button>
+                <button type="button" class="dchip" data-day="3" aria-pressed="false" aria-label="3일">3</button>
+                <button type="button" class="dchip" data-day="4" aria-pressed="false" aria-label="4일">4</button>
+                <button type="button" class="dchip" data-day="5" aria-pressed="false" aria-label="5일">5</button>
+                <button type="button" class="dchip" data-day="6" aria-pressed="false" aria-label="6일">6</button>
+                <button type="button" class="dchip" data-day="7" aria-pressed="false" aria-label="7일">7</button>
+                <button type="button" class="dchip" data-day="8" aria-pressed="false" aria-label="8일">8</button>
+                <button type="button" class="dchip" data-day="9" aria-pressed="false" aria-label="9일">9</button>
+                <button type="button" class="dchip" data-day="10" aria-pressed="false" aria-label="10일">10</button>
+                <button type="button" class="dchip" data-day="11" aria-pressed="false" aria-label="11일">11</button>
+                <button type="button" class="dchip" data-day="12" aria-pressed="false" aria-label="12일">12</button>
+                <button type="button" class="dchip" data-day="13" aria-pressed="false" aria-label="13일">13</button>
+                <button type="button" class="dchip" data-day="14" aria-pressed="false" aria-label="14일">14</button>
+              </div>
+            </div>
+
+            <div class="grp">
+              <div class="grp-head"><label class="grp-label" id="lbl-rate" for="rateRange">희망 일당</label><output class="grp-val" id="rateVal" for="rateRange">140,000원</output></div>
+              <input type="range" id="rateRange" min="120000" max="160000" step="5000" value="140000" aria-labelledby="lbl-rate">
+              <p class="sl-cap">1일 간병비 12만 ~ 16만 원</p>
+            </div>
+
+            <div class="grp">
+              <div class="grp-head"><label class="grp-label" for="refInput">보험설계사 추천 코드 (선택)</label></div>
+              <input type="text" class="field" id="refInput" maxlength="16" placeholder="예: CL-4821" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              <p class="sl-cap">입력하면 '보험설계사' 화면의 고객 전용 링크에 반영됩니다.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="cap">예상 총 간병비</p>
+            <p class="total-line"><span class="total-num" id="gTotal">700,000</span><span class="unit">원</span></p>
+            <p class="total-sub" id="gSub">5일 × 140,000원</p>
+
+            <div class="block">
+              <div class="fee">
+                <div class="fee-l">
+                  <p class="fee-t" id="gFeeGTitle">보호자 부담 소개수수료 (10%)</p>
+                  <p class="fee-c" id="gFeeGCap">법정 상한 30% · 상한액 210,000원</p>
+                </div>
+                <div class="fee-r">
+                  <p class="fee-v" id="gFeeG">70,000원</p>
+                  <span class="tag green"><i class="dot"></i><span id="gFeeGTag">상한 30% 이내</span></span>
+                </div>
+              </div>
+              <div class="fee">
+                <div class="fee-l">
+                  <p class="fee-t" id="gFeeCTitle">간병인 부담 소개수수료 (1%)</p>
+                  <p class="fee-c" id="gFeeCCap">법정 상한 1% · 상한액 7,000원</p>
+                </div>
+                <div class="fee-r">
+                  <p class="fee-v" id="gFeeC">7,000원</p>
+                  <span class="tag green"><i class="dot"></i><span id="gFeeCTag">상한 1% 이내</span></span>
+                </div>
+              </div>
+              <div class="payrow"><span>보호자 총 부담 (간병비 + 수수료)</span><b id="gPay">770,000원</b></div>
+            </div>
+            <p class="sl-cap">수수료율은 '수익 시뮬레이터'에서 조정할 수 있어요.</p>
+
+            <div class="block">
+              <p class="block-t">발급될 보험청구 증빙 3종</p>
+              <div class="ev-list">
+                <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>간병인 사용확인서</span></p>
+                <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>간병인 사용일지 (근무일지)</span></p>
+                <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>카드전표 · 국세청 현금영수증</span></p>
+              </div>
+              <p class="warnline" id="gEvWarn" hidden>통합병동은 약관상 지급 제외 위험 — 증빙을 갖춰도 청구가 거절될 수 있어요.</p>
+              <button type="button" class="btn block-btn" id="gDocsBtn"><span>증빙 서류 미리보기</span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <p class="fine">약관상 필수 증빙: ① 사업자등록·유료직업소개사업 등록 업체 ② 카드전표 또는 국세청 통보 현금영수증 ③ 추가 요청 시 간병인사용계약서·사용확인서·간병근무일지. 간이영수증·개인 계좌이체만으로는 지급 보류·거절 사유(금감원 2025.4 보도자료 기준).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 보험설계사 -->
+      <div class="roleview" data-role="agent" hidden>
+        <div class="ag-grid">
+          <div class="ag-col">
+            <div class="card">
+              <div class="sec-head">
+                <h2 class="sec-title">내 고객 전용 매칭 링크</h2>
+                <span class="tag plain">기획용 예시</span>
+              </div>
+              <div class="link-row">
+                <div class="link-box mono" id="agLink">https://carelink.kr/m/CL-0000</div>
+                <button type="button" class="btn copy-btn" id="agCopy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11.6 6.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 0 0 5.7 5.7l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="agCopyLabel">복사</span></button>
+              </div>
+              <p class="sl-cap" id="agRefNote">고객이 '매칭 체험 &gt; 보호자'에서 추천 코드를 입력하면 여기에 반영돼요. (지금은 기본값 CL-0000 · 실제 접속 불가한 기획용 주소)</p>
+              <p class="sl-cap" id="agCopyHint">주소를 길게 눌러도 그대로 복사할 수 있어요.</p>
+              <div class="block">
+                <p class="cap">보호자가 링크로 들어오면 보는 화면</p>
+                <div class="ev-list">
+                  <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>병원·병동 유형·일수 입력 → 예상 간병비 즉시 확인</span></p>
+                  <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>법정 상한 이내 소개수수료 자동 계산</span></p>
+                  <p class="ev"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>보험청구 증빙 3종 자동 발급 안내</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ag-col">
+            <div class="card">
+              <div class="sec-head">
+                <h2 class="sec-title">고객별 매칭 진행 상태</h2>
+                <span class="tag plain">예시 데이터</span>
+              </div>
+              <div class="cust-list">
+                <div class="cust">
+                  <div><p class="cust-n">김O은 · 부산 서구</p><p class="cust-s">부민병원 · 일반 병동 · 5일</p></div>
+                  <span class="tag green"><i class="dot"></i>청구서류 발급완료</span>
+                </div>
+                <div class="cust">
+                  <div><p class="cust-n">박O호 · 부산 북구</p><p class="cust-s">센트럴병원 · 일반 병동 · 3일</p></div>
+                  <span class="tag blue"><i class="dot"></i>배정완료</span>
+                </div>
+                <div class="cust">
+                  <div><p class="cust-n">이O자 · 부산 동래</p><p class="cust-s">부민병원 · 일반 병동 · 7일</p></div>
+                  <span class="tag amber"><i class="dot"></i>접수</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="sec-head">
+                <h2 class="sec-title">소개 고객 전환 현황</h2>
+                <span class="tag plain">예시 데이터</span>
+              </div>
+              <div class="conv">
+                <div class="tile"><p class="tile-n">12명</p><p class="tile-c">이번 달 소개 고객</p></div>
+                <div class="tile"><p class="tile-n">3건</p><p class="tile-c">재가요양 연결</p></div>
+                <div class="tile"><p class="tile-n">1건</p><p class="tile-c">보청기 연결</p></div>
+              </div>
+              <p class="sl-cap">퇴원 후 케어닥(재가요양) · 굿모닝보청기(보청기)로 연결 — 건당 기여 이익은 '수익 시뮬레이터'에서 반영.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 간병인 -->
+      <div class="roleview" data-role="caregiver" hidden>
+        <div class="sec-head">
+          <h2 class="sec-title">배정 대기 요청</h2>
+          <span class="tag plain">예시 데이터</span>
+        </div>
+        <div class="req-list">
+          <article class="card req" data-req="1" data-days="3" data-rate="140000">
+            <div class="req-top"><h3>부민병원</h3><span class="tag green" hidden><i class="dot"></i>수락 완료</span></div>
+            <p class="req-sub">일반 병동 · 5층 512호</p>
+            <p class="req-meta">3일 · 일당 140,000원 · 오늘 18:00 출근</p>
+            <button type="button" class="btn req-btn" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>이 요청 수락</span></button>
+          </article>
+          <article class="card req" data-req="2" data-days="5" data-rate="150000">
+            <div class="req-top"><h3>센트럴병원</h3><span class="tag green" hidden><i class="dot"></i>수락 완료</span></div>
+            <p class="req-sub">일반 병동 · 7층 703호</p>
+            <p class="req-meta">5일 · 일당 150,000원 · 내일 09:00 출근</p>
+            <button type="button" class="btn req-btn" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>이 요청 수락</span></button>
+          </article>
+          <article class="card req" data-req="3" data-days="2" data-rate="130000">
+            <div class="req-top"><h3>부민병원</h3><span class="tag green" hidden><i class="dot"></i>수락 완료</span></div>
+            <p class="req-sub">일반 병동 · 3층 308호</p>
+            <p class="req-meta">2일 · 일당 130,000원 · 오늘 20:00 출근</p>
+            <button type="button" class="btn req-btn" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>이 요청 수락</span></button>
+          </article>
+        </div>
+
+        <div class="cg-grid">
+          <div class="card">
+            <div class="sec-head"><h2 class="sec-title">근무일지 간단 체크</h2><span class="count" id="logCount">0/4</span></div>
+            <p class="cap">오늘 근무 기준 — 실제 근무일지는 보험사 추가 요청 시 증빙으로 제출돼요.</p>
+            <div class="chk-list log-list" role="group" aria-label="근무일지 체크">
+              <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_log_attend">
+                <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="chk-body"><span class="chk-t">출근 확인</span><span class="chk-s">현장 도착 · 출근 시간 기록</span></span>
+              </button>
+              <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_log_meal">
+                <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="chk-body"><span class="chk-t">식사보조</span><span class="chk-s">식사 준비 · 식사 보조</span></span>
+              </button>
+              <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_log_position">
+                <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="chk-body"><span class="chk-t">체위변경</span><span class="chk-s">2시간 간격 체위 변경 · 욕창 예방</span></span>
+              </button>
+              <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_log_leave">
+                <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="chk-body"><span class="chk-t">퇴근 확인</span><span class="chk-s">근무 종료 · 인수인계</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><h2 class="sec-title">정산 예정액</h2></div>
+            <p class="total-line"><span class="total-num" id="cgNet">0</span><span class="unit">원</span></p>
+            <p class="total-sub" id="cgSub">요청을 수락하면 정산 예정액이 계산돼요.</p>
+            <div class="block" id="cgBreak" hidden>
+              <div class="rrow"><span>총 급여</span><b id="cgGross">0원</b></div>
+              <div class="rrow"><span id="cgFeeLabel">간병인 소개수수료 (1%)</span><b id="cgFee">−0원</b></div>
+            </div>
+            <p class="sl-cap">간병인 수수료율은 '수익 시뮬레이터'의 값(법정 상한 1% 이하)을 따라가요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2. 증빙 서류 미리보기 ============ -->
+    <section id="panel-docs" class="panel" role="tabpanel" aria-labelledby="tab-docs" hidden>
+      <p class="proto"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg><span>기획 검토용 시제품 · 실제 효력 없음</span></p>
+      <p class="docs-head cap">매칭 체험에서 입력한 값으로 자동 완성되는 모의 양식입니다. 실제 발급 문서가 아니에요.</p>
+      <div class="alert doc-warn" id="docWardWarn" role="status" hidden>
+        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/></svg>
+        <div>
+          <b>통합병동으로 설정되어 있어요</b>
+          <p>간호·간병통합서비스 병동 입원자는 약관상 사적 간병인 사용일당이 지급 제외될 수 있습니다. 이 서류만으로는 보험금 청구가 어려울 수 있어요.</p>
+        </div>
+      </div>
+      <div class="docs">
+        <article class="card doc">
+          <div class="doc-head">
+            <svg class="doc-pic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8.5" y="2.5" width="7" height="4" rx="1.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M12 10v6M9 13h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <div><h2>간병인 사용 확인서</h2><p class="cap">보험사 추가 요청 시 제출</p></div>
+          </div>
+          <div class="paper">
+            <p class="doc-title">간병인 사용 확인서</p>
+            <dl class="dl">
+              <dt>환자 성명</dt><dd>○○○ (직접 기재)</dd>
+              <dt>입원 병원</dt><dd id="doc1Hosp">부민병원 · 일반 병동</dd>
+              <dt>간병 기간</dt><dd id="doc1Period">2026.12.25 ~ 2026.12.29 · 5일</dd>
+              <dt>사용 일당</dt><dd id="doc1Rate">140,000원</dd>
+              <dt>총 간병비</dt><dd id="doc1Total">700,000원</dd>
+              <dt>간병인</dt><dd>○○○ (직접 기재)</dd>
+              <dt>소개업체</dt><dd>케어링크(기획 시제품) · 사업자등록번호 000-00-00000(등록 후 기재) · 유료직업소개사업 등록번호 제0000-0000호(등록 후 기재)</dd>
+            </dl>
+            <p class="doc-claim">위 환자의 보호자로서 간병인을 사용한 사실을 확인합니다.</p>
+            <p class="doc-sign" id="doc1Date">2026년 12월 25일 · 보호자 서명 (________)</p>
+          </div>
+        </article>
+
+        <article class="card doc">
+          <div class="doc-head">
+            <svg class="doc-pic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8.5" y="2.5" width="7" height="4" rx="1.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M8.4 11.2l1.4 1.4 2.4-2.4M8.4 16.2l1.4 1.4 2.4-2.4M14.6 11.6h2M14.6 16.6h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><h2>간병인 사용일지</h2><p class="cap">일자별 활동 체크 내역</p></div>
+          </div>
+          <div class="paper">
+            <p class="doc-title">간병인 사용일지</p>
+            <p class="cap" id="doc2Meta">부민병원 · 일반 병동 · 5일</p>
+            <div class="d2-scroll" id="doc2Rows" aria-label="일자별 활동 내역"></div>
+            <p class="paper-note">가족·지인 허위 간병(보험사기) 방지 — 실제 근무일지·출퇴근 기록이 함께 확인돼야 합니다.</p>
+          </div>
+        </article>
+
+        <article class="card doc">
+          <div class="doc-head">
+            <svg class="doc-pic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3.5" width="12" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9" y="6.5" width="6" height="3" rx=".8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 12.6h.01M12 12.6h.01M15 12.6h.01M9 15.6h.01M12 15.6h.01M15 15.6h.01M9 18.3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <div><h2>결제 영수증 요약</h2><p class="cap">카드전표 · 현금영수증 연동 안내</p></div>
+          </div>
+          <div class="paper">
+            <p class="doc-title">결제 영수증 요약</p>
+            <dl class="dl">
+              <dt>간병비 합계</dt><dd id="doc3Total">700,000원</dd>
+              <dt>보호자 수수료</dt><dd id="doc3Fee">70,000원 (10%)</dd>
+              <dt>결제 총액</dt><dd id="doc3Pay">770,000원</dd>
+              <dt>결제 수단</dt><dd>카드전표 또는 국세청 통보 현금영수증 (PG 연동 시 자동 발급)</dd>
+              <dt>공급자</dt><dd>케어링크(기획 시제품) · 사업자등록번호 000-00-00000(등록 후 기재) · 유료직업소개사업 등록번호 제0000-0000호(등록 후 기재)</dd>
+            </dl>
+            <p class="paper-note">약관상 카드매출전표 또는 국세청에 통보된 현금영수증만 인정됩니다. 간이영수증·개인 계좌이체는 지급 보류·거절 사유 (금감원 2025.4 보도자료 기준).</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ 3. 수익 시뮬레이터 ============ -->
+    <section id="panel-sim" class="panel" role="tabpanel" aria-labelledby="tab-sim" hidden>
+      <div class="sim-grid">
+        <section class="card sim-controls" aria-label="수익 조건 조정">
+          <h2 class="sec-title" style="margin-bottom:12px">수익 조건 조정</h2>
+          <div class="sl">
+            <div class="sl-head"><label for="rCases">월 매칭 건수</label><output class="sl-val" id="oCases" for="rCases">30건</output></div>
+            <input type="range" id="rCases" min="5" max="200" step="1" value="30">
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rDays">평균 간병 일수</label><output class="sl-val" id="oDays" for="rDays">5일</output></div>
+            <input type="range" id="rDays" min="1" max="15" step="1" value="5">
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rDaily">1일 간병비</label><output class="sl-val" id="oDaily" for="rDaily">140,000원</output></div>
+            <input type="range" id="rDaily" min="120000" max="160000" step="5000" value="140000">
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rFeeG">보호자 수수료율</label><output class="sl-val" id="oFeeG" for="rFeeG">10%</output></div>
+            <input type="range" id="rFeeG" min="3" max="20" step="0.5" value="10">
+            <p class="sl-cap">법정 상한 30% 이하 — 슬라이더 최대 20%로 제한</p>
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rFeeC">간병인 수수료율</label><output class="sl-val" id="oFeeC" for="rFeeC">1%</output></div>
+            <input type="range" id="rFeeC" min="0" max="100" step="5" value="100">
+            <p class="sl-cap">법정 상한 1% 이하 — 슬라이더 최대 1% 고정</p>
+            <p class="capcheck"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="simCap">법정 상한 이내</span></p>
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rB2b">제휴 B2B 소개소</label><output class="sl-val" id="oB2b" for="rB2b">3곳</output></div>
+            <input type="range" id="rB2b" min="0" max="20" step="1" value="3">
+            <p class="sl-cap">곳당 월 290,000원 SaaS 가정</p>
+          </div>
+          <div class="sl">
+            <div class="sl-head"><label for="rSwitch">퇴원 후 재가요양·보청기 전환</label><output class="sl-val" id="oSwitch" for="rSwitch">2건</output></div>
+            <input type="range" id="rSwitch" min="0" max="10" step="1" value="2">
+          </div>
+          <div class="sl">
+            <div class="sl-head">
+              <label for="sSwVal">전환 건당 평균 기여 이익</label>
+              <span class="numwrap"><input class="field numfield" id="sSwVal" type="number" min="0" max="5000000" step="10000" inputmode="numeric" value="200000" aria-label="전환 건당 평균 기여 이익 (원)"><span>원</span></span>
+            </div>
+            <p class="sl-cap">예: 퇴원 후 보청기·재가요양 연계로 생기는 건당 이익</p>
+          </div>
+
+          <div class="lawbox">
+            <p class="law-t"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg>법정 수수료 상한 (국내유료직업소개요금 등 고시)</p>
+            <ul class="law-list">
+              <li>일반 소개: 구인자(보호자) 임금의 30% 이하 · 구직자(간병인) 임금의 1% 이하 (근로계약 체결 후 징수)</li>
+              <li>일용근로자 회원제: 구인자·구직자 각 월 86,275원 이하 (2026 최저임금 10,320원 × 209시간 = 2,156,880원의 4%) · 추가 소개요금 중복 징수 금지</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="hero" aria-labelledby="simHeroCap">
+          <p class="hero-cap" id="simHeroCap">월 순매출 · 수수료 + SaaS + 전환</p>
+          <p class="hero-num"><span id="simNet">0</span><span class="unit">원</span></p>
+          <div class="hero-two">
+            <div><p class="hero-cap">월 총 거래액 (GMV)</p><p class="v"><span id="simGmv">0</span><span class="unit">원</span></p></div>
+            <div><p class="hero-cap">연 환산 매출</p><p class="v"><span id="simAnnual">0</span><span class="unit">원</span></p></div>
+          </div>
+          <div class="hero-break">
+            <div class="r"><span>보호자 수수료</span><b id="simFeeG">0원</b></div>
+            <div class="r"><span>간병인 수수료</span><b id="simFeeC">0원</b></div>
+            <div class="r"><span id="simSaasLab">B2B SaaS (3곳 × 29만 원)</span><b id="simSaas">0원</b></div>
+            <div class="r"><span id="simSwitchLab">전환 기여 이익 (2건 × 200,000원)</span><b id="simSwitch">0원</b></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ 4. 개인 등록 체크리스트 ============ -->
+    <section id="panel-check" class="panel" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title">개인 유료직업소개사업 등록 체크리스트</h2>
+          <span class="count" id="chkCount">0/8 완료</span>
+        </div>
+        <div class="block first">
+          <p class="block-t">개인사업자 경로 — 자본금 0원</p>
+          <p class="chk-info-p">법인은 납입자본금 5,000만 원+·지점당 +2,000만 원·임원 2인 자격이 필요하지만, 개인사업자는 자본금 요건이 없어요. 요건: 자격증 1개 이상 + 전용 10㎡ 이상 사무실 + 보증보험 1,000만 원(또는 예치금) + 직업상담원 1인. (직업안정법 시행령 제21조 · 2026.12.10 시행)</p>
+        </div>
+        <div class="chk-list" id="chkList" role="group" aria-label="등록 준비 체크리스트">
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_1">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">사회복지사·직업상담사 등 자격증 사본 준비</span><span class="chk-s">사회복지사 · 직업상담사 1·2급 · 노무사 · 학교 상담경력 2년 이상 중 1개</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_2">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">전용면적 10㎡ 이상 사무실</span><span class="chk-s">임대차계약서 · 건축물대장 / 숙등역 매장 겸용 가능 여부 관할 구청 확인</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_3">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">직업상담원 1인 요건 확인</span><span class="chk-s">상담원 자격·근무 형태 확인</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_4">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">손해배상 보증보험 1,000만 원 가입 (또는 예치금)</span><span class="chk-s">보험증권 · 예치금 납입 확인서</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_5">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">관할 구청(부산 북구 등) 유료직업소개사업 등록 신청 · 등록증 수령</span><span class="chk-s">신청서 · 구비서류 제출 후 등록증 받기</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_6">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">국세청 간병 관련 업종코드 사업자등록</span><span class="chk-s">사업자등록증 · 간병 업종코드 확인</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_7">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">PG사(카드결제) · 국세청 현금영수증 자동발급 연동</span><span class="chk-s">카드전표 · 현금영수증이 약관상 인정 증빙</span></span>
+          </button>
+          <button type="button" class="chk" role="checkbox" aria-checked="false" data-key="carelink_check_8">
+            <span class="box" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="chk-body"><span class="chk-t">표준 간병인사용계약서 · 대리수령 동의서 · 근무일지 양식 검토</span><span class="chk-s">보험사 추가 요청 서류 대비</span></span>
+          </button>
+        </div>
+      </div>
+      <p class="note-line"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg><span>참고: 개인 사업자 등록 전 법령·관할 구청(부산 북구 등) 최종 확인 필요</span></p>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="archModal" role="dialog" aria-modal="true" aria-labelledby="archTitle" hidden>
+  <div class="modal-back" id="archBack" aria-hidden="true"></div>
+  <div class="modal-panel" role="document">
+    <div class="modal-head">
+      <div class="modal-head-txt">
+        <h2 id="archTitle">케어링크 서비스 체계도</h2>
+        <p>보호자 · 간병인 · 병원 · 보험사 · 운영사 연결 구조</p>
+      </div>
+      <button type="button" class="modal-close" id="archClose" aria-label="체계도 닫기">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-imgwrap">
+      <img src="./architecture.png" width="3600" height="2300" alt="케어링크 간병 매칭 플랫폼 서비스 체계도">
+    </div>
+    <a class="modal-full" href="./architecture.png" target="_blank" rel="noopener">원본 이미지 새 창에서 열기</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LS = window.localStorage;
+  var SS = window.sessionStorage;
+
+  function get(k, fb) { try { var v = LS.getItem(k); return v === null ? fb : v; } catch (e) { return fb; } }
+  function put(k, v) { try { LS.setItem(k, String(v)); } catch (e) {} }
+  function sget(k, fb) { try { var v = SS.getItem(k); return v === null ? fb : v; } catch (e) { return fb; } }
+  function sput(k, v) { try { SS.setItem(k, String(v)); } catch (e) {} }
+  function el(id) { return document.getElementById(id); }
+  function num(v, fb) { var n = parseFloat(v); return isFinite(n) ? n : fb; }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  function fmt(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtRate(r) { return String(Math.round(r * 100) / 100); }
+
+  var HOSPITALS = ['부민병원', '센트럴병원', '__custom'];
+  var ROLES = ['guardian', 'agent', 'caregiver'];
+  var initialHospital = get('carelink_hospital', '부민병원');
+  if (HOSPITALS.indexOf(initialHospital) < 0) initialHospital = '부민병원';
+
+  var state = {
+    role: ROLES.indexOf(sget('carelink_role', 'guardian')) >= 0 ? sget('carelink_role', 'guardian') : 'guardian',
+    hospital: initialHospital,
+    hospitalCustom: get('carelink_hospital_custom', ''),
+    ward: get('carelink_ward', 'general') === 'integrated' ? 'integrated' : 'general',
+    days: clamp(Math.round(num(get('carelink_days', '5'), 5)), 1, 14),
+    rate: clamp(Math.round(num(get('carelink_rate', '140000'), 140000) / 1000) * 1000, 120000, 160000),
+    ref: get('carelink_ref', ''),
+    simCases: clamp(Math.round(num(get('carelink_sim_cases', '30'), 30)), 5, 200),
+    simDays: clamp(Math.round(num(get('carelink_sim_days', '5'), 5)), 1, 15),
+    simDaily: clamp(Math.round(num(get('carelink_sim_daily', '140000'), 140000) / 1000) * 1000, 120000, 160000),
+    feeG: clamp(num(get('carelink_fee_g', '10'), 10), 3, 20),
+    feeC: clamp(num(get('carelink_fee_c', '1'), 1), 0, 1),
+    b2b: clamp(Math.round(num(get('carelink_sim_b2b', '3'), 3)), 0, 20),
+    sw: clamp(Math.round(num(get('carelink_sim_switch', '2'), 2)), 0, 10),
+    swVal: clamp(Math.round(num(get('carelink_sim_switch_value', '200000'), 200000)), 0, 5000000)
+  };
+
+  var agLinkText = 'https://carelink.kr/m/CL-0000';
+
+  function hospitalName() {
+    if (state.hospital === '__custom') return state.hospitalCustom.trim() || '직접 입력 병원';
+    return state.hospital;
+  }
+  function wardName() {
+    return state.ward === 'integrated' ? '간호·간병통합서비스 병동' : '일반 병동';
+  }
+  function matchCalc() {
+    var total = state.days * state.rate;
+    return {
+      total: total,
+      gFee: Math.round(total * state.feeG / 100),
+      cFee: Math.round(total * state.feeC / 100),
+      gCap: Math.round(total * 0.3),
+      cCap: Math.round(total * 0.01)
+    };
+  }
+
+  function paintRange(r) {
+    var mn = Number(r.min), mx = Number(r.max), v = Number(r.value);
+    var p = mx > mn ? ((v - mn) / (mx - mn)) * 100 : 50;
+    r.style.setProperty('--pct', p + '%');
+  }
+
+  function renderGuardian() {
+    Array.prototype.forEach.call(document.querySelectorAll('.hchip'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-hospital') === state.hospital ? 'true' : 'false');
+    });
+    var hc = el('hospitalCustom');
+    if (hc) {
+      hc.hidden = state.hospital !== '__custom';
+      if (document.activeElement !== hc && hc.value !== state.hospitalCustom) hc.value = state.hospitalCustom;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.wopt'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-ward') === state.ward ? 'true' : 'false');
+    });
+    var warn = el('wardWarn');
+    if (warn) warn.hidden = state.ward !== 'integrated';
+
+    Array.prototype.forEach.call(document.querySelectorAll('.dchip'), function (b) {
+      b.setAttribute('aria-pressed', Number(b.getAttribute('data-day')) === state.days ? 'true' : 'false');
+    });
+    el('daysVal').textContent = state.days + '일';
+    var rr = el('rateRange');
+    if (rr && Number(rr.value) !== state.rate) { rr.value = String(state.rate); paintRange(rr); }
+    el('rateVal').textContent = fmt(state.rate) + '원';
+
+    var c = matchCalc();
+    el('gTotal').textContent = fmt(c.total);
+    el('gSub').textContent = state.days + '일 × ' + fmt(state.rate) + '원';
+
+    el('gFeeGTitle').textContent = '보호자 부담 소개수수료 (' + fmtRate(state.feeG) + '%)';
+    el('gFeeGCap').textContent = '법정 상한 30% · 상한액 ' + fmt(c.gCap) + '원';
+    el('gFeeG').textContent = fmt(c.gFee) + '원';
+    el('gFeeGTag').textContent = '상한 30% 이내';
+    el('gFeeCTitle').textContent = '간병인 부담 소개수수료 (' + fmtRate(state.feeC) + '%)';
+    el('gFeeCCap').textContent = '법정 상한 1% · 상한액 ' + fmt(c.cCap) + '원';
+    el('gFeeC').textContent = fmt(c.cFee) + '원';
+    el('gFeeCTag').textContent = '상한 1% 이내';
+    el('gPay').textContent = fmt(c.total + c.gFee) + '원';
+
+    var evw = el('gEvWarn');
+    if (evw) evw.hidden = state.ward !== 'integrated';
+  }
+
+  function renderAgent() {
+    var code = state.ref.trim() || 'CL-0000';
+    agLinkText = 'https://carelink.kr/m/' + code;
+    el('agLink').textContent = agLinkText;
+    el('agRefNote').textContent = state.ref.trim()
+      ? '고객이 입력한 추천 코드 ' + state.ref.trim() + '가 링크에 반영돼 있어요. (실제 접속 불가한 기획용 주소)'
+      : "고객이 '매칭 체험 > 보호자'에서 추천 코드를 입력하면 여기에 반영돼요. (지금은 기본값 CL-0000 · 실제 접속 불가한 기획용 주소)";
+  }
+
+  function selectLinkText() {
+    try {
+      var box = el('agLink');
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) {}
+  }
+
+  function renderLogCount() {
+    var btns = document.querySelectorAll('.log-list .chk');
+    var n = 0;
+    Array.prototype.forEach.call(btns, function (b) { if (b.getAttribute('aria-checked') === 'true') n += 1; });
+    var out = el('logCount');
+    if (out) out.textContent = n + '/' + btns.length;
+  }
+
+  function renderChkCount() {
+    var btns = document.querySelectorAll('#chkList .chk');
+    var n = 0;
+    Array.prototype.forEach.call(btns, function (b) { if (b.getAttribute('aria-checked') === 'true') n += 1; });
+    var out = el('chkCount');
+    if (out) out.textContent = n + '/' + btns.length + ' 완료';
+  }
+
+  var reqState = {};
+
+  function renderCaregiver() {
+    var gross = 0, acceptedCount = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.req'), function (card) {
+      var id = card.getAttribute('data-req');
+      var on = reqState[id] === true;
+      var btn = card.querySelector('.req-btn');
+      var tag = card.querySelector('.req-top .tag');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.querySelector('span').textContent = on ? '수락 완료 · 다시 누르면 취소' : '이 요청 수락';
+      if (tag) tag.hidden = !on;
+      if (on) {
+        acceptedCount += 1;
+        gross += Number(card.getAttribute('data-days')) * Number(card.getAttribute('data-rate'));
+      }
+    });
+    var fee = Math.round(gross * state.feeC / 100);
+    var net = gross - fee;
+    el('cgNet').textContent = fmt(net);
+    if (gross > 0) {
+      el('cgSub').textContent = '수락한 요청 ' + acceptedCount + '건 기준';
+      el('cgBreak').hidden = false;
+      el('cgGross').textContent = fmt(gross) + '원';
+      el('cgFeeLabel').textContent = '간병인 소개수수료 (' + fmtRate(state.feeC) + '%)';
+      el('cgFee').textContent = '−' + fmt(fee) + '원';
+    } else {
+      el('cgSub').textContent = '요청을 수락하면 정산 예정액이 계산돼요.';
+      el('cgBreak').hidden = true;
+    }
+    renderLogCount();
+  }
+
+  function renderDocs() {
+    var c = matchCalc();
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var end = new Date(today.getTime());
+    end.setDate(end.getDate() + state.days - 1);
+    function ymd(d) { return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); }
+
+    el('doc1Hosp').textContent = hospitalName() + ' · ' + wardName();
+    el('doc1Period').textContent = ymd(today) + ' ~ ' + ymd(end) + ' · ' + state.days + '일';
+    el('doc1Rate').textContent = fmt(state.rate) + '원';
+    el('doc1Total').textContent = fmt(c.total) + '원';
+    el('doc1Date').textContent = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일 · 보호자 서명 (________)';
+
+    el('doc2Meta').textContent = hospitalName() + ' · ' + wardName() + ' · ' + state.days + '일';
+    var rows = '<div class="d2-row head"><span>일차</span><span>날짜</span><span>활동 체크</span></div>';
+    for (var i = 0; i < state.days; i++) {
+      var d = new Date(today.getTime());
+      d.setDate(d.getDate() + i);
+      var act = (i === 0 ? '출근 확인 · ' : '') + '식사보조 · 체위변경 · 이동보조' + (i === state.days - 1 ? ' · 퇴근 확인' : '');
+      rows += '<div class="d2-row"><span>' + (i + 1) + '일차</span><span>' + (d.getMonth() + 1) + '.' + d.getDate() + '</span><span class="d2-act">' + act + ' ✓</span></div>';
+    }
+    el('doc2Rows').innerHTML = rows;
+
+    el('doc3Total').textContent = fmt(c.total) + '원';
+    el('doc3Fee').textContent = fmt(c.gFee) + '원 (' + fmtRate(state.feeG) + '%)';
+    el('doc3Pay').textContent = fmt(c.total + c.gFee) + '원';
+    var dw = el('docWardWarn');
+    if (dw) dw.hidden = state.ward !== 'integrated';
+  }
+
+  function renderSim() {
+    el('oCases').textContent = state.simCases + '건';
+    el('oDays').textContent = state.simDays + '일';
+    el('oDaily').textContent = fmt(state.simDaily) + '원';
+    el('oFeeG').textContent = fmtRate(state.feeG) + '%';
+    el('oFeeC').textContent = fmtRate(state.feeC) + '%';
+    el('oB2b').textContent = state.b2b + '곳';
+    el('oSwitch').textContent = state.sw + '건';
+
+    var gmv = state.simCases * state.simDays * state.simDaily;
+    var feeG = Math.round(gmv * state.feeG / 100);
+    var feeC = Math.round(gmv * state.feeC / 100);
+    var saas = state.b2b * 290000;
+    var swi = state.sw * state.swVal;
+    var net = feeG + feeC + saas + swi;
+
+    el('simNet').textContent = fmt(net);
+    el('simGmv').textContent = fmt(gmv);
+    el('simAnnual').textContent = fmt(net * 12);
+    el('simFeeG').textContent = fmt(feeG) + '원';
+    el('simFeeC').textContent = fmt(feeC) + '원';
+    el('simSaas').textContent = fmt(saas) + '원';
+    el('simSwitch').textContent = fmt(swi) + '원';
+    el('simSaasLab').textContent = 'B2B SaaS (' + state.b2b + '곳 × 29만 원)';
+    el('simSwitchLab').textContent = '전환 기여 이익 (' + state.sw + '건 × ' + fmt(state.swVal) + '원)';
+    el('simCap').textContent = '법정 상한 이내 — 보호자 ' + fmtRate(state.feeG) + '% ≤ 30% · 간병인 ' + fmtRate(state.feeC) + '% ≤ 1%';
+  }
+
+  function renderAll() {
+    renderGuardian();
+    renderAgent();
+    renderCaregiver();
+    renderDocs();
+    renderSim();
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var panels = { match: el('panel-match'), docs: el('panel-docs'), sim: el('panel-sim'), check: el('panel-check') };
+
+  function setTab(name) {
+    if (!panels[name]) name = 'match';
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('data-tab') === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    Object.keys(panels).forEach(function (k) { panels[k].hidden = (k !== name); });
+    sput('carelink_tab', name);
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
+  });
+  var tabbar = document.querySelector('.tabs');
+  tabbar.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    var n = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[n].focus();
+    setTab(tabs[n].getAttribute('data-tab'));
+  });
+
+  /* ---------- role switcher ---------- */
+  var roleBtns = Array.prototype.slice.call(document.querySelectorAll('.role'));
+  var roleViews = Array.prototype.slice.call(document.querySelectorAll('.roleview'));
+  function setRole(role) {
+    if (ROLES.indexOf(role) < 0) role = 'guardian';
+    state.role = role;
+    roleBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-role') === role ? 'true' : 'false'); });
+    roleViews.forEach(function (v) { v.hidden = v.getAttribute('data-role') !== role; });
+    sput('carelink_role', role);
+  }
+  roleBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setRole(b.getAttribute('data-role')); });
+  });
+
+  /* ---------- guardian inputs ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.hchip'), function (b) {
+    b.addEventListener('click', function () {
+      state.hospital = b.getAttribute('data-hospital');
+      put('carelink_hospital', state.hospital);
+      renderAll();
+      if (state.hospital === '__custom') { var hci = el('hospitalCustom'); if (hci) hci.focus(); }
+    });
+  });
+  var hcInput = el('hospitalCustom');
+  hcInput.value = state.hospitalCustom;
+  hcInput.addEventListener('input', function () {
+    state.hospitalCustom = hcInput.value;
+    put('carelink_hospital_custom', hcInput.value);
+    renderAll();
+  });
+  hcInput.addEventListener('change', function () { put('carelink_hospital_custom', state.hospitalCustom); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.wopt'), function (b) {
+    b.addEventListener('click', function () {
+      state.ward = b.getAttribute('data-ward');
+      put('carelink_ward', state.ward);
+      renderAll();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.dchip'), function (b) {
+    b.addEventListener('click', function () {
+      state.days = Number(b.getAttribute('data-day'));
+      put('carelink_days', String(state.days));
+      renderAll();
+    });
+  });
+
+  var refInput = el('refInput');
+  refInput.value = state.ref;
+  refInput.addEventListener('input', function () {
+    state.ref = refInput.value;
+    put('carelink_ref', state.ref);
+    renderAgent();
+  });
+
+  /* ---------- ranges ---------- */
+  function bindRange(id, key, store, opts) {
+    var r = el(id);
+    if (!r) return;
+    var scale = opts && opts.scale ? opts.scale : 1;
+    r.value = String(Math.round(state[key] * scale));
+    paintRange(r);
+    r.addEventListener('input', function () {
+      var v = Number(r.value) / scale;
+      if (opts && opts.round2) v = Math.round(v * 100) / 100;
+      state[key] = v;
+      paintRange(r);
+      renderAll();
+    });
+    r.addEventListener('change', function () { put(store, String(state[key])); });
+  }
+  bindRange('rateRange', 'rate', 'carelink_rate');
+  bindRange('rCases', 'simCases', 'carelink_sim_cases');
+  bindRange('rDays', 'simDays', 'carelink_sim_days');
+  bindRange('rDaily', 'simDaily', 'carelink_sim_daily');
+  bindRange('rFeeG', 'feeG', 'carelink_fee_g');
+  bindRange('rFeeC', 'feeC', 'carelink_fee_c', { scale: 100, round2: true });
+  bindRange('rB2b', 'b2b', 'carelink_sim_b2b');
+  bindRange('rSwitch', 'sw', 'carelink_sim_switch');
+
+  var swValEl = el('sSwVal');
+  swValEl.value = String(state.swVal);
+  swValEl.addEventListener('input', function () {
+    var v = Math.round(num(swValEl.value, 0));
+    if (v < 0) v = 0;
+    if (v > 5000000) v = 5000000;
+    state.swVal = v;
+    renderSim();
+  });
+  swValEl.addEventListener('change', function () {
+    put('carelink_sim_switch_value', String(state.swVal));
+    if (swValEl.value !== '') swValEl.value = String(state.swVal);
+  });
+
+  /* ---------- caregiver requests ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.req'), function (card) {
+    var id = card.getAttribute('data-req');
+    var key = 'carelink_req_' + id;
+    reqState[id] = get(key, '0') === '1';
+    card.querySelector('.req-btn').addEventListener('click', function () {
+      reqState[id] = !reqState[id];
+      put(key, reqState[id] ? '1' : '0');
+      renderCaregiver();
+    });
+  });
+
+  /* ---------- checks (worklog + checklist) ---------- */
+  function bindChk(btn, after) {
+    var key = btn.getAttribute('data-key');
+    var on = get(key, '0') === '1';
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('aria-checked') !== 'true';
+      btn.setAttribute('aria-checked', next ? 'true' : 'false');
+      put(key, next ? '1' : '0');
+      after();
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#chkList .chk'), function (b) { bindChk(b, renderChkCount); });
+  Array.prototype.forEach.call(document.querySelectorAll('.log-list .chk'), function (b) { bindChk(b, renderLogCount); });
+
+  /* ---------- copy link ---------- */
+  var copyTimer = null;
+  var copyLabel = el('agCopyLabel');
+  function copyDone(text) {
+    copyLabel.textContent = text;
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { copyLabel.textContent = '복사'; }, text === '복사됨' ? 1700 : 2800);
+  }
+  el('agCopy').addEventListener('click', function () {
+    var text = agLinkText;
+    function ok() { copyDone('복사됨'); }
+    function fail() {
+      // 휴대폰 앱 화면에서는 클립보드 쓰기가 막혀 있어요. 주소를 선택해 두고 길게 눌러 복사하도록 안내.
+      selectLinkText();
+      copyDone('길게 눌러 복사');
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var okd = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (okd) ok(); else fail();
+      } catch (e) { fail(); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        var pr = navigator.clipboard.writeText(text);
+        if (pr && pr.then) pr.then(ok, fallback); else fallback();
+      } catch (e) { fallback(); }
+    } else {
+      fallback();
+    }
+  });
+
+  /* ---------- docs jump ---------- */
+  el('gDocsBtn').addEventListener('click', function () { setTab('docs'); });
+
+  /* ---------- architecture modal ---------- */
+  (function () {
+    var modal = el('archModal'), openBtn = el('archOpen'), closeBtn = el('archClose'), back = el('archBack');
+    if (!modal || !openBtn || !closeBtn || !back) return;
+    function openModal() {
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+      closeBtn.focus();
+    }
+    function closeModal() {
+      modal.hidden = true;
+      document.body.classList.remove('modal-open');
+      openBtn.focus();
+    }
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    back.addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+  })();
+
+  /* ---------- init ---------- */
+  renderAll();
+  renderChkCount();
+  setRole(state.role);
+  setTab(sget('carelink_tab', 'match'));
+})();
+</script>
+</body>
+</html>
