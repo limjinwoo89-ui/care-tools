@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>장기요양 모의계산기</title>
-<meta name="description" content="2026년 기준 장기요양 모의계산기 — 1분 자가 체크로 예상 등급, 월 본인부담금, 신청 준비서류를 확인해 보세요.">
+<meta name="description" content="2026년·2027년 기준 장기요양 모의계산기 — 1분 자가 체크로 예상 등급, 월 본인부담금, 신청 준비서류를 확인해 보세요.">
 <meta name="theme-color" content="#0E6B5C">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230E6B5C'/%3E%3Cpath d='M19 33.5l8.5 8.5L45 23' fill='none' stroke='%23ffffff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -22,6 +22,14 @@
   --red:#B42318;
   --amber:#9A5B00;
   --green:#0B7A4B;
+  --seg-pub:#0E6B5C;
+  --seg-copay:#8FC3BA;
+  --seg-labor:#0E6B5C;
+  --seg-fixed:#C98A2B;
+  --seg-fee:#8A7BB8;
+  --seg-profit:#0B7A4B;
+  --seg-short:#B42318;
+  --prep-bg:#FBEFD5;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -37,6 +45,14 @@
     --red:#F97066;
     --amber:#F5B454;
     --green:#5FD196;
+    --seg-pub:#6FD6C1;
+    --seg-copay:#2E7A6D;
+    --seg-labor:#6FD6C1;
+    --seg-fixed:#D39A3F;
+    --seg-fee:#A093D0;
+    --seg-profit:#5FD196;
+    --seg-short:#F97066;
+    --prep-bg:rgb(245 180 84 / .18);
   }
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -65,18 +81,39 @@ p{margin:0}
 .top h1{margin:0;font-size:clamp(23px,6.4vw,29px);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;}
 .top p{margin:4px 0 0;color:var(--quiet);font-size:14.5px;}
 
+/* year switch (2026 / 2027) */
+.yearbox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:12px;}
+.yrseg{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--fill);}
+.yr{
+  min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--text);
+  font-size:15.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;
+  transition:transform .12s ease-out;
+}
+.yr:active{transform:scale(.97);}
+.yr[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+.yr:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+.yrbadge{flex:1 1 200px;min-width:0;margin:0;font-size:12.5px;font-weight:600;line-height:1.45;color:var(--quiet);}
+.yrbadge.is-prep{color:var(--amber);}
+
+.ytag{
+  display:inline-block;padding:3px 10px;border-radius:999px;background:var(--fill);color:var(--key);
+  font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:0;white-space:nowrap;
+}
+.ytag.is-prep{background:var(--prep-bg);color:var(--amber);}
+
 .tabs{
   position:sticky;top:0;z-index:30;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
   padding:8px 0;background:var(--ground);
 }
 .tab{
-  min-height:50px;padding:0 4px;border:0;border-radius:999px;
+  min-height:50px;padding:0 2px;border:0;border-radius:999px;
   background:var(--fill);color:var(--text);
-  font-size:clamp(14px,4.2vw,16px);font-weight:700;white-space:nowrap;
+  font-size:clamp(13px,3.7vw,15.5px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;
   display:flex;align-items:center;justify-content:center;cursor:pointer;
   transition:transform .12s ease-out;
 }
+@media (min-width:640px){ .tabs{gap:8px;} .tab{font-size:16px;padding:0 6px;} }
 .tab:active{transform:scale(.97);}
 .tab[aria-selected="true"]{background:var(--key);color:var(--on-key);}
 .tab:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
@@ -201,8 +238,9 @@ p{margin:0}
 .t2-pick{order:1;}
 .t2-hero{order:2;}
 .t2-sim{order:3;}
-.t2-ref{order:4;}
-.t2-more{order:5;}
+.t2-cmp{order:4;}
+.t2-ref{order:5;}
+.t2-more{order:6;}
 .chips{display:flex;flex-wrap:wrap;gap:8px;}
 .chip{
   min-height:48px;padding:0 14px;border:0;border-radius:999px;
@@ -213,6 +251,9 @@ p{margin:0}
 .chip:active{transform:scale(.97);}
 .chip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
 .chip:focus-visible{outline:3px solid var(--key);outline-offset:2px;}
+.chips-sm{gap:6px;}
+.chip-sm{min-height:44px;padding:0 12px;font-size:14.5px;}
+.chips-sm{margin-top:10px;}
 
 .hero{
   background:
@@ -221,6 +262,9 @@ p{margin:0}
     linear-gradient(135deg, #0E6B5C 0%, #0B3F5A 48%, #14181F 100%);
   color:#FFFFFF;border-radius:20px;padding:20px 18px;overflow:hidden;min-width:0;
 }
+.hero-tag{margin:0 0 10px;}
+.hero .ytag{background:rgb(255 255 255 / .16);color:#FFFFFF;}
+.hero .ytag.is-prep{background:#F5B454;color:#3A2400;}
 .hero-k{margin:0;font-size:14px;font-weight:600;color:rgb(255 255 255 / .8);}
 .hero-l{margin:10px 0 0;font-size:15px;color:rgb(255 255 255 / .85);}
 .hero-n{margin:2px 0 0;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:clamp(36px,10.5vw,46px);font-weight:800;letter-spacing:-.025em;line-height:1.15;}
@@ -230,6 +274,22 @@ p{margin:0}
 .hero-grid > div{background:rgb(255 255 255 / .12);border-radius:12px;padding:10px 12px;min-width:0;}
 .hero-grid span{display:block;font-size:13px;color:rgb(255 255 255 / .8);}
 .hero-grid b{display:block;margin-top:2px;font-size:clamp(16px,4.4vw,18px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;}
+.hero-delta{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:rgb(255 255 255 / .88);}
+
+/* 2026 -> 2027 limit comparison */
+.cmprow{padding:10px 0;border-top:1px solid var(--track);}
+.cmprow:first-child{border-top:0;padding-top:2px;}
+.cmprow.is-on{margin:0 -10px;padding:10px 10px;border-radius:12px;background:var(--fill);border-top-color:transparent;}
+.cmprow-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;}
+.cmprow-top b{font-size:15.5px;font-weight:700;}
+.cmprow-top span{font-size:13px;font-weight:700;color:var(--quiet);white-space:nowrap;}
+.cmprow.is-on .cmprow-top b{color:var(--key);}
+.cmprow-vals{display:flex;align-items:baseline;gap:2px 6px;flex-wrap:wrap;margin-top:3px;font-size:13.5px;color:var(--quiet);}
+.cmprow-vals b{font-weight:700;color:var(--text);font-size:14.5px;}
+.cmprow-vals i{font-style:normal;color:var(--faint);}
+#cmpRows[data-year="2026"] .v26 b{color:var(--key);}
+#cmpRows[data-year="2027"] .v27 b{color:var(--key);}
+.cmp-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--quiet);}
 
 .sim-max{margin:18px 0 0;padding:16px;border-radius:14px;background:var(--fill);}
 .sim-max-l{margin:0;font-size:14.5px;font-weight:700;color:var(--quiet);}
@@ -266,6 +326,7 @@ p{margin:0}
 .ref-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;flex-wrap:wrap;}
 .ref-line span{font-size:15px;color:var(--quiet);}
 .ref-line b{font-size:18px;font-weight:800;}
+.ref-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--quiet);}
 
 details.more{padding:0;}
 details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weight:700;}
@@ -345,7 +406,7 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   .t2-left,.t2-right{display:flex;flex-direction:column;gap:16px;min-width:0;}
   .t2-left{grid-column:1;grid-row:1;}
   .t2-right{grid-column:2;grid-row:1;}
-  .t2-pick,.t2-hero,.t2-sim,.t2-ref,.t2-more{order:0;}
+  .t2-pick,.t2-hero,.t2-sim,.t2-cmp,.t2-ref,.t2-more{order:0;}
   .t2-pick{position:sticky;top:82px;}
 
   .t3{
@@ -356,6 +417,7 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   .t3-steps{grid-area:steps;}
   .t3-check{grid-area:check;}
   .t3-store{grid-area:store;position:sticky;top:82px;}
+
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -364,16 +426,28 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
 </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="glyph-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/></symbol>
+</svg>
 <div class="app">
 
   <header class="top">
     <h1>장기요양 모의계산기</h1>
-    <p>2026년 기준 · 케어닥 부산과학기술대학교점</p>
+    <p id="topSub">2026년 기준 · 케어닥 부산과학기술대학교점</p>
+    <div class="yearbox">
+      <div class="yrseg" role="group" aria-label="적용 기준 연도">
+        <button type="button" class="yr" data-year="2026" aria-pressed="true">2026년</button>
+        <button type="button" class="yr" data-year="2027" aria-pressed="false">2027년</button>
+      </div>
+      <p class="yrbadge" id="yearBadge" aria-live="polite">2026년 시행 기준 · 보건복지부고시 제2025-247호</p>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="장기요양 모의계산기 메뉴">
     <button type="button" class="tab" id="tab-1" role="tab" data-tab="1" aria-controls="panel-1" aria-selected="true">모의 판정</button>
-    <button type="button" class="tab" id="tab-2" role="tab" data-tab="2" aria-controls="panel-2" aria-selected="false" tabindex="-1">월 비용 계산</button>
+    <button type="button" class="tab" id="tab-2" role="tab" data-tab="2" aria-controls="panel-2" aria-selected="false" tabindex="-1">월 비용</button>
     <button type="button" class="tab" id="tab-3" role="tab" data-tab="3" aria-controls="panel-3" aria-selected="false" tabindex="-1">신청 준비</button>
   </nav>
 
@@ -479,13 +553,15 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
         <div class="t2-left">
 
         <div class="t2-hero hero" id="heroCard">
+          <p class="hero-tag"><span class="ytag" id="heroYearTag">2026년 시행 기준</span></p>
           <p class="hero-k" id="heroK">3등급 · 일반 15% 기준</p>
           <p class="hero-l">한도액을 다 쓸 때 내 월 본인부담금 (최대)</p>
           <p class="hero-n"><b id="heroNum">0</b><span>원</span></p>
           <div class="hero-grid">
-            <div><span>2026년 월 한도액</span><b id="heroLimit">0원</b></div>
+            <div><span id="heroLimitLbl">2026년 월 한도액</span><b id="heroLimit">0원</b></div>
             <div><span>정부 지원액</span><b id="heroSupport">0원</b></div>
           </div>
+          <p class="hero-delta" id="heroDelta"></p>
         </div>
 
         <div class="t2-sim card">
@@ -520,32 +596,25 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
           <div class="chips" id="burdenChips" role="group" aria-label="본인부담 유형"></div>
         </div>
 
+        <div class="t2-cmp card" id="cmpCard">
+          <h2 class="h">2026 → 2027 월 한도 한눈에</h2>
+          <p class="sub" style="margin-bottom:2px">재가급여 월 한도액(복지용구 제외)이 등급별로 이렇게 바뀌어요. 선택한 등급은 강조돼요.</p>
+          <div id="cmpRows" data-year="2026"></div>
+          <p class="cmp-note">2027년 금액은 2026.10.30 장기요양위원회 의결값(개정 고시 전)이에요. 인상률은 1·2등급 15.1%, 3~5등급·인지지원등급 3.5~3.8%예요.</p>
+        </div>
+
         <div class="t2-ref card">
           <h2 class="h">복지용구는 한도가 따로 있어요</h2>
           <p class="sub" style="margin-bottom:4px">휠체어·전동침대·욕창방지매트 같은 복지용구는 월 한도액과 별도로 <b>연 1,600,000원</b> 한도가 주어져요.</p>
-          <div class="ref-line"><span>복지용구 연 한도액</span><b>1,600,000원</b></div>
+          <p style="margin:0 0 6px"><span class="ytag is-prep" id="welfareTag" hidden>2027 미고시 · 2026 기준</span></p>
+          <div class="ref-line"><span>복지용구 연 한도액</span><b id="welfareLimit">1,600,000원</b></div>
           <div class="ref-line"><span>내 부담 (<span id="refRate">15%</span>) 최대</span><b id="refCopay">240,000원</b></div>
+          <p class="ref-note" id="welfareNote" hidden></p>
         </div>
 
         <details class="t2-more card more">
-          <summary><span>다른 재가급여 단가 보기 (2026년)</span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-          <div class="more-body">
-            <p class="tg">방문목욕 · 1회당</p>
-            <div class="tr"><span>차량 이용 (차량 내)</span><b>88,990원</b></div>
-            <div class="tr"><span>차량 이용 (가정 내)</span><b>80,230원</b></div>
-            <div class="tr"><span>차량 미이용</span><b>50,100원</b></div>
-            <p class="tg">방문간호 · 1회당</p>
-            <div class="tr"><span>15~30분</span><b>42,880원</b></div>
-            <div class="tr"><span>30~60분</span><b>53,770원</b></div>
-            <div class="tr"><span>60분 이상</span><b>64,690원</b></div>
-            <p class="tg">주·야간보호 · 8~10시간 1일당</p>
-            <div class="tr"><span>1등급</span><b>69,730원</b></div>
-            <div class="tr"><span>2등급</span><b>64,590원</b></div>
-            <div class="tr"><span>3등급</span><b>59,640원</b></div>
-            <div class="tr"><span>4등급</span><b>58,010원</b></div>
-            <div class="tr"><span>5등급</span><b>56,360원</b></div>
-            <div class="tr"><span>인지지원등급</span><b>56,360원</b></div>
-          </div>
+          <summary><span>다른 재가급여 단가 보기 (<span id="moreYear">2026년</span>)</span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="more-body" id="moreBody"></div>
         </details>
 
         </div>
@@ -619,7 +688,7 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   </main>
 
   <footer class="foot">
-    <p>2026년 장기요양 수가·한도: 보건복지부고시 제2025-247호(2026.1.1 시행) · 등급 기준: 노인장기요양보험법 시행령 제7조</p>
+    <p id="footSrc">2026년 장기요양 수가·한도: 보건복지부고시 제2025-247호(2026.1.1 시행) · 등급 기준: 노인장기요양보험법 시행령 제7조</p>
     <p>이 화면은 참고용 모의계산이에요. 실제 등급과 급여비용은 공단 인정조사·의사소견서·등급판정위원회 결과에 따라 달라질 수 있어요.</p>
   </footer>
 
@@ -643,8 +712,10 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
     del: function(k){ try { localStorage.removeItem(k); } catch(e){} }
   };
 
-  /* ---------- 2026 verified data (보건복지부고시 제2025-247호, 2026.1.1 시행) ---------- */
-  var LIMITS = { '1':2512900, '2':2331200, '3':1528200, '4':1409700, '5':1208900, 'cog':676320 };
+  /* ---------- verified data ----------
+     2026: 보건복지부고시 제2025-247호(2026.1.1 시행, 현행 제2026-189호) — 기존 검증값
+     2027: 보건복지부 보도자료(2026.10.30 제5차 장기요양위원회 의결) 붙임 2
+           「2027년도 등급별 재가이용 월 한도액 및 급여유형별 수가」 — 개정 고시 전 의결값 */
   var GNAME = { '1':'1등급', '2':'2등급', '3':'3등급', '4':'4등급', '5':'5등급', 'cog':'인지지원등급' };
   var GDESC = {
     '1':'전적 도움 필요', '2':'상당 부분 도움 필요', '3':'부분 도움 필요', '4':'일정 부분 도움 필요',
@@ -657,9 +728,57 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
     { id:'d60', label:'감경 60% · 6%', rate:0.06 },
     { id:'basic', label:'기초수급 0%', rate:0 }
   ];
-  var DURS = { '60':25320, '90':34120, '120':43430, '150':50640, '180':57020, '210':63530, '240':70080 };
   var DUR_IDS = [60,90,120,150,180,210,240];
-  var WELFARE_LIMIT = 1600000;
+  var INC_RATE = { '1':'15.1%', '2':'15.1%', '3':'3.8%', '4':'3.7%', '5':'3.8%', 'cog':'3.5%' };
+
+  var YEARS = {
+    '2026': {
+      tag: '2026년 시행 기준',
+      badge: '2026년 시행 기준 · 보건복지부고시 제2025-247호',
+      foot: '2026년 장기요양 수가·한도: 보건복지부고시 제2025-247호(2026.1.1 시행 · 현행 제2026-189호) · 등급 기준: 노인장기요양보험법 시행령 제7조',
+      limits: { '1':2512900, '2':2331200, '3':1528200, '4':1409700, '5':1208900, 'cog':676320 },
+      durs: { '60':25320, '90':34120, '120':43430, '150':50640, '180':57020, '210':63530, '240':70080 },
+      bath: [['차량 이용 (차량 내)', 88990], ['차량 이용 (가정 내)', 80230], ['차량 미이용', 50100]],
+      nurse: [['15~30분', 42880], ['30~60분', 53770], ['60분 이상', 64690]],
+      day: [
+        { id:'d1', short:'3~6시간',   amt:{ '1':41820, '2':38720, '3':35740, '4':34120, '5':32490, 'cog':32490 } },
+        { id:'d2', short:'6~8시간',   amt:{ '1':56060, '2':51930, '3':47940, '4':46300, '5':44650, 'cog':44650 } },
+        { id:'d3', short:'8~10시간',  amt:{ '1':69730, '2':64590, '3':59640, '4':58010, '5':56360, 'cog':56360 } },
+        { id:'d4', short:'10~13시간', amt:{ '1':76820, '2':71160, '3':65750, '4':64090, '5':62460, 'cog':56360 } },
+        { id:'d5', short:'13시간 초과', amt:{ '1':82370, '2':76310, '3':70500, '4':68860, '5':67240, 'cog':56360 } }
+      ],
+      short: [['1등급', 74060], ['2등급', 68580], ['3등급', 63350], ['4등급', 61680], ['5등급', 60000]],
+      welfare: 1600000,
+      welfareTag: '',
+      welfareNote: ''
+    },
+    '2027': {
+      tag: '2027년 시행 기준',
+      badge: '2027년 시행 기준 · 2026.10.30 장기요양위원회 의결 (개정 고시 전)',
+      foot: '2027년 장기요양 수가·한도: 보건복지부 보도자료(2026.10.30 제5차 장기요양위원회 의결) 붙임 2 · 개정 고시 전(현행 고시 제2026-189호) · 복지용구 연 한도는 2026 기준 · 등급 기준: 노인장기요양보험법 시행령 제7조',
+      limits: { '1':2891400, '2':2682300, '3':1586300, '4':1462000, '5':1254900, 'cog':700200 },
+      durs: { '60':26280, '90':35420, '120':45080, '150':52560, '180':59190, '210':65940, '240':72740 },
+      bath: [['차량 이용 (차량 내)', 92140], ['차량 이용 (가정 내)', 83070], ['차량 미이용', 51870]],
+      nurse: [['15~30분', 44300], ['30~60분', 55560], ['60분 이상', 66840]],
+      day: [
+        { id:'d1', short:'3~6시간',   amt:{ '1':43300, '2':40090, '3':37000, '4':35320, '5':33640, 'cog':33640 } },
+        { id:'d2', short:'6~8시간',   amt:{ '1':58040, '2':53760, '3':49630, '4':47930, '5':46230, 'cog':46230 } },
+        { id:'d3', short:'8~10시간',  amt:{ '1':72190, '2':66870, '3':61750, '4':60060, '5':58350, 'cog':58350 } },
+        { id:'d4', short:'10~13시간', amt:{ '1':79530, '2':73670, '3':68070, '4':66350, '5':64660, 'cog':58350 } },
+        { id:'d5', short:'13시간 초과', amt:{ '1':85280, '2':79000, '3':72990, '4':71290, '5':69610, 'cog':58350 } }
+      ],
+      short: [['1등급', 76700], ['2등급', 71030], ['3등급', 65610], ['4등급', 63880], ['5등급', 62140]],
+      welfare: 1600000,
+      welfareTag: '2027 미고시 · 2026 기준',
+      welfareNote: '2027년 복지용구 연 한도액 변경은 2026.10.30 장기요양위원회 발표에 없어요. 2026년 기준(보건복지부고시 제2026-13호, 연 160만 원)을 그대로 표시해요.'
+    }
+  };
+  var LIMITS, DURS, WELFARE_LIMIT;
+  function useYear(y){
+    var d = YEARS[y] || YEARS['2026'];
+    LIMITS = d.limits; DURS = d.durs; WELFARE_LIMIT = d.welfare;
+    return d;
+  }
 
   var AREAS = [
     { name:'신체기능', hint:'옷 입기 · 씻기 · 식사 · 이동 · 화장실', w:8, qs:[
@@ -706,6 +825,7 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   /* ---------- state (read only; never write defaults at load) ---------- */
   var S = {
     tab: 1,
+    year: (store.get('ltc-year') === '2027') ? '2027' : '2026',
     age65: store.get('ltc-t1-age65') || '',
     disease: store.get('ltc-t1-disease') || '',
     dementia: store.get('ltc-t1-dementia') || '',
@@ -723,6 +843,8 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   if (S.dementia !== 'y' && S.dementia !== 'n') S.dementia = '';
   if (S.months !== 'y' && S.months !== 'n') S.months = '';
   S.q = S.q.map(function(v){ return (v === '0' || v === '1' || v === '2') ? v : ''; });
+  if (S.year !== '2026' && S.year !== '2027') S.year = '2026';
+  useYear(S.year);
   if (!LIMITS[S.grade]) S.grade = '3';
   if (!BURDENS.some(function(b){ return b.id === S.burden; })) S.burden = 'general';
   if (!DURS[S.dur]) S.dur = '180';
@@ -879,6 +1001,70 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
     return BURDENS[0];
   }
 
+  /* ---------- year switch helpers (2026 / 2027) ---------- */
+  var S_DAYBAND = 'd3';
+
+  function applyYearUI(){
+    var d = YEARS[S.year];
+    var is27 = (S.year === '2027');
+    $$('.yr').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-year') === S.year ? 'true' : 'false'); });
+    $('#yearBadge').textContent = d.badge;
+    $('#yearBadge').classList.toggle('is-prep', is27);
+    $('#topSub').textContent = S.year + '년 기준 · 케어닥 부산과학기술대학교점';
+    $('#footSrc').textContent = d.foot;
+    $('#heroYearTag').textContent = d.tag;
+    $('#heroYearTag').classList.toggle('is-prep', is27);
+    var t4tag = $('#t4YearTag');
+    if (t4tag){ t4tag.textContent = d.tag; t4tag.classList.toggle('is-prep', is27); }
+    var t4prep = $('#t4PrepNote');
+    if (t4prep) t4prep.hidden = !is27;
+    $('#welfareTag').textContent = d.welfareTag;
+    $('#welfareTag').hidden = !d.welfareTag;
+    $('#welfareNote').hidden = !d.welfareNote;
+    $('#welfareNote').textContent = d.welfareNote;
+    $('#moreYear').textContent = S.year + '년';
+    $('#welfareLimit').textContent = fmt(WELFARE_LIMIT) + '원';
+  }
+
+  function renderCmp(){
+    var l26 = YEARS['2026'].limits, l27 = YEARS['2027'].limits;
+    $('#cmpRows').innerHTML = GRADE_IDS.map(function(g){
+      return '<div class="cmprow" data-g="' + g + '">'
+        + '<div class="cmprow-top"><b>' + GNAME[g] + '</b><span>+' + fmt(l27[g] - l26[g]) + '원 · ' + INC_RATE[g] + '</span></div>'
+        + '<div class="cmprow-vals"><span class="v26">2026 <b>' + fmt(l26[g]) + '원</b></span><i aria-hidden="true">→</i><span class="v27">2027 <b>' + fmt(l27[g]) + '원</b></span></div>'
+        + '</div>';
+    }).join('');
+    $('#cmpRows').setAttribute('data-year', S.year);
+    $$('#cmpRows .cmprow').forEach(function(r){ r.classList.toggle('is-on', r.getAttribute('data-g') === S.grade); });
+  }
+
+  function renderMore(){
+    var d = YEARS[S.year];
+    var html = '';
+    if (S.year === '2027') html += '<p class="rules-note">2027년 단가는 2026.10.30 장기요양위원회 의결값(개정 고시 전)이에요.</p>';
+    html += '<p class="tg">방문목욕 · 1회당</p>';
+    d.bath.forEach(function(x){ html += '<div class="tr"><span>' + x[0] + '</span><b>' + fmt(x[1]) + '원</b></div>'; });
+    html += '<p class="tg">방문간호 · 1회당</p>';
+    d.nurse.forEach(function(x){ html += '<div class="tr"><span>' + x[0] + '</span><b>' + fmt(x[1]) + '원</b></div>'; });
+    html += '<p class="tg">주·야간보호 · 1일당</p>';
+    html += '<div class="chips chips-sm" role="group" aria-label="주·야간보호 이용 시간대">';
+    d.day.forEach(function(b){ html += '<button type="button" class="chip chip-sm" data-band="' + b.id + '">' + b.short + '</button>'; });
+    html += '</div><div id="dayRows"></div>';
+    html += '<p class="tg">단기보호 · 1일당</p>';
+    d.short.forEach(function(x){ html += '<div class="tr"><span>' + x[0] + '</span><b>' + fmt(x[1]) + '원</b></div>'; });
+    $('#moreBody').innerHTML = html;
+    renderDayRows();
+  }
+
+  function renderDayRows(){
+    var d = YEARS[S.year];
+    var band = d.day.filter(function(b){ return b.id === S_DAYBAND; })[0] || d.day[2];
+    $$('#moreBody [data-band]').forEach(function(c){ c.setAttribute('aria-pressed', c.getAttribute('data-band') === band.id ? 'true' : 'false'); });
+    $('#dayRows').innerHTML = GRADE_IDS.map(function(g){
+      return '<div class="tr"><span>' + GNAME[g] + '</span><b>' + fmt(band.amt[g]) + '원</b></div>';
+    }).join('');
+  }
+
   function renderCalc(){
     var limit = LIMITS[S.grade];
     var b = currentBurden();
@@ -891,6 +1077,13 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
     $('#heroNum').textContent = fmt(copay);
     $('#heroLimit').textContent = fmt(limit) + '원';
     $('#heroSupport').textContent = fmt(support) + '원';
+    $('#heroLimitLbl').textContent = S.year + '년 월 한도액';
+    var lim26 = YEARS['2026'].limits[S.grade], lim27 = YEARS['2027'].limits[S.grade];
+    $('#heroDelta').textContent = (S.year === '2027')
+      ? (S.year + '년은 2026년 ' + fmt(lim26) + '원보다 +' + fmt(lim27 - lim26) + '원 (' + INC_RATE[S.grade] + ') · 개정 고시 전 의결값')
+      : ('2027년 예정 한도 ' + fmt(lim27) + '원 (+' + fmt(lim27 - lim26) + '원 · ' + INC_RATE[S.grade] + ')');
+    $('#cmpRows').setAttribute('data-year', S.year);
+    $$('#cmpRows .cmprow').forEach(function(r){ r.classList.toggle('is-on', r.getAttribute('data-g') === S.grade); });
 
     $$('#gradeChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', c.getAttribute('data-grade') === S.grade ? 'true' : 'false'); });
     $$('#burdenChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', c.getAttribute('data-burden') === S.burden ? 'true' : 'false'); });
@@ -983,6 +1176,28 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
 
   /* ---------- events ---------- */
   function bindEvents(){
+    /* 기준 연도 2026 / 2027 전환 */
+    $$('.yr').forEach(function(b){
+      b.addEventListener('click', function(){
+        var y = b.getAttribute('data-year');
+        if (y === S.year || !YEARS[y]) return;
+        S.year = y;
+        store.set('ltc-year', y);
+        useYear(y);
+        applyYearUI();
+        renderMore();
+        renderCalc();
+      });
+    });
+
+    /* 주야간보호 시간대 칩 */
+    $('#moreBody').addEventListener('click', function(e){
+      var c = e.target.closest('[data-band]');
+      if (!c) return;
+      S_DAYBAND = c.getAttribute('data-band');
+      renderDayRows();
+    });
+
     /* tabs */
     $$('.tab').forEach(function(b){
       b.addEventListener('click', function(){ showTab(parseInt(b.getAttribute('data-tab'), 10)); });
@@ -1096,6 +1311,7 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
       store.set('ltc-t3-chk-' + (i + 1), S.chk[i] ? '1' : '0');
       renderChecklist();
     });
+
   }
 
   /* ---------- init ---------- */
@@ -1104,6 +1320,9 @@ details.more summary{min-height:58px;padding:16px 18px;font-size:17px;font-weigh
   buildChecklist();
   syncToggles();
   syncAnswers();
+  applyYearUI();
+  renderMore();
+  renderCmp();
   renderTab1();
   renderCalc();
   renderChecklist();
